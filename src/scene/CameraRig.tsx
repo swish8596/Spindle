@@ -21,6 +21,8 @@ import {
   CAMERA_SHAKE_TIME,
   CAMERA_Z,
   TUBE_RADIUS,
+  ZONE_FOV_BOOST,
+  ZONE_FOV_TIME,
 } from '../game/constants';
 import { flipProgress } from '../game/player';
 import { speedRatio } from '../game/world';
@@ -40,11 +42,15 @@ export function CameraRig({ world }: { world: WorldRef }) {
   const sinceLanding = useRef(Infinity);
   // оставшееся время тряски (с)
   const shake = useRef(0);
+  // время с начала смены зоны (с)
+  const sinceZone = useRef(Infinity);
 
   useEffect(() => {
     if (reducedMotion) return;
     return feedbackBus.on((f) => {
-      if (typeof f === 'object' && f.kind === 'hit') shake.current = CAMERA_SHAKE_TIME;
+      if (typeof f !== 'object') return;
+      if (f.kind === 'hit') shake.current = CAMERA_SHAKE_TIME;
+      if (f.kind === 'zone') sinceZone.current = 0;
     });
   }, [reducedMotion]);
 
@@ -77,7 +83,13 @@ export function CameraRig({ world }: { world: WorldRef }) {
       // до первого приземления wt = ∞, а ∞·e^(−∞) = NaN
       if (Number.isFinite(wt)) dip = CAMERA_LAND_DIP * wt * Math.exp(1 - wt);
     }
-    camera.fov = baseFov.current + flipFov;
+    // всплеск обзора при смене зоны: туда и обратно по полусинусу; при reduced motion подписки нет и всплеска тоже
+    sinceZone.current += delta;
+    const zoneFov =
+      sinceZone.current < ZONE_FOV_TIME
+        ? ZONE_FOV_BOOST * Math.sin((Math.PI * sinceZone.current) / ZONE_FOV_TIME)
+        : 0;
+    camera.fov = baseFov.current + flipFov + zoneFov;
 
     // линейно затухающая тряска; идёт и во время стоп-кадра, потому что рендер не стоит
     shake.current = Math.max(0, shake.current - delta);

@@ -21,8 +21,10 @@ import { createPaletteController } from './paletteController';
 import { ICE, PALETTES } from './palettes';
 import { Player } from './Player';
 import { Rings } from './Rings';
+import { SpeedLines } from './SpeedLines';
 import { Trail } from './Trail';
 import { Tunnel } from './Tunnel';
+import { ZoneWave } from './ZoneWave';
 
 export type WorldRef = MutableRefObject<WorldState>;
 export type RunRef = MutableRefObject<RunState>;
@@ -120,11 +122,13 @@ function Scene({
       <CameraRig world={world} />
       <group ref={rotor}>
         <Tunnel world={world} colors={colors} />
+        <SpeedLines world={world} colors={colors} count={settings.speedLines} />
         <Rings world={world} colors={colors} />
         <Mines world={world} colors={colors} />
         <Trail world={world} colors={colors} />
         <Player world={world} colors={colors} />
       </group>
+      <ZoneWave colors={colors} />
       <Effects world={world} settings={settings} />
       {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
     </>

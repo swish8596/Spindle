@@ -339,3 +339,26 @@ export const CHROMA_SPEED_OFFSET = 0.0012;
 /** Всплеск аберрации при ударе и время его затухания (доли экрана; с) */
 export const CHROMA_HIT_OFFSET = 0.004;
 export const CHROMA_HIT_TIME = 0.25;
+
+/** Скоростные линии: скорость относительно мира, размеры и отступ от стенки (ед.) */
+export const SPEED_LINE_FACTOR = 1.6;
+export const SPEED_LINE_LENGTH = 3;
+export const SPEED_LINE_WIDTH = 0.04;
+export const SPEED_LINE_INSET = 0.25;
+
+/** Глубина, на которой живут скоростные линии: уйдя за камеру, линия перескакивает на столько вперёд (ед.) */
+export const SPEED_LINE_SPAN = 140;
+
+/** Прозрачность скоростных линий на старте и на максимальной скорости */
+export const SPEED_LINE_OPACITY_MIN = 0.03;
+export const SPEED_LINE_OPACITY_MAX = 0.55;
+
+/** Волна смены зоны: скорость, время жизни, длина полосы (ед./с; с; ед.) и начальная прозрачность */
+export const ZONE_WAVE_SPEED = 120;
+export const ZONE_WAVE_TIME = 0.6;
+export const ZONE_WAVE_LENGTH = 1.5;
+export const ZONE_WAVE_OPACITY = 0.9;
+
+/** Всплеск обзора при смене зоны: прибавка к FOV (градусы) и время туда и обратно (с) */
+export const ZONE_FOV_BOOST = 6;
+export const ZONE_FOV_TIME = 0.6;
