@@ -21,6 +21,9 @@ body {
   overscroll-behavior: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  /* касания идут в canvas, а не в #ui: без этого iOS показывает лупу, пока палец держит ось */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* корень прозрачен для касаний: игровое управление не перекрывается */
