@@ -49,7 +49,7 @@ src/
   input/              ввод
     index.ts          bindInput(el) и readInput(): слияние клавиатуры и тача
     keyboard.ts       стрелки, A/D, прыжок на пробел, ArrowUp, W; M, Esc, Tab и модификаторы не считаются нажатием старта
-    touch.ts          Pointer Events: палец тянет ось, свайп вверх или второй палец — прыжок; touchSettings.sensitivity из настроек
+    touch.ts          Pointer Events: палец тянет ось, свайп вверх или второй палец — прыжок; touchSettings.sensitivity из настроек; touchstart и touchmove отменяются, иначе iOS показывает лупу
     gestures.ts       чистые функции жестов: touchAxis, isFlipSwipe
   audio/              Web Audio без файлов: все числа в constants.ts
     index.ts          единственный движок audio = createAudioEngine()
@@ -76,11 +76,11 @@ src/
     ContextLost.tsx   сообщение при потере WebGL-контекста и экран NoWebGL, если WebGL 2 нет
     ErrorBoundary.tsx глобальный перехват ошибок React: экран «Что-то пошло не так» и перезапуск
   platform/           localStorage, качество графики, определение устройства
-    quality.ts        уровни high | medium | low: explicitQuality(search, setting) — ?quality важнее настройки, null — авто; initialQuality(device), nextQuality(current, sample) — только вниз; settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines, snow
+    quality.ts        уровни high | medium | low: explicitQuality(search, setting) — ?quality важнее настройки, null — авто; nextQuality(current, sample) — только вниз; settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines, snow
     perf.ts           FrameStats: кольцевой буфер длительностей кадров, p50, p5Fps, avgFps, droppedRatio без аллокаций
     bench.ts          ?bench: константы замера, счётчики коммитов React и слушателей (?bench и ?debug), heapMb
     mobile.ts         bindMobile: Wake Lock на время забега, вибрация vibrationFor на near-miss и удар
-    device.ts         prefersReducedMotion (система или настройка игрока), isTouchDevice, hasWebGL2, deviceInfo
+    device.ts         prefersReducedMotion (система или настройка игрока), isTouchDevice, hasWebGL2
     settings.ts       Settings { volume, muted, quality, reducedMotion, touchSensitivity, language }, validateSettings никогда не бросает, loadSettings переносит старый spindle:audio
     storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadSettings/saveSettings по spindle:settings, loadAudio только для переноса старого spindle:audio, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
@@ -118,7 +118,7 @@ docs/og-todo.md       как переснять public/og.png 1200×630
 - Пауза: машина в `game/pause.ts`, состояние в сторе. Пока `isSimActive` ложно, мир не шагает, а прочитанный ввод выбрасывается; во время отсчёта звук молчит (`audio.setPaused`). Интерфейс управляет циклом только через стор: pauseGame, resumeGame, exitToMenu, restart.
 - Настройки: единственный источник — `useSettings`, каждое изменение проходит validateSettings, сохраняется в spindle:settings и применяется без перезагрузки через bindSettings. Смена анимации пересоздаёт визуальные компоненты сцены по key, смена качества — нет (см. «Качество»); забег в useSimulation не сбрасывается. Пока окно настроек открыто, нажатия не запускают забег.
 - Доступность: модальные окна через useDialog (role=dialog, aria-modal, фокус внутрь и обратно, Tab не выходит, Esc закрывает), видимое кольцо :focus-visible, aria-label у иконок. aria-live область обновляется не чаще LIVE_REGION_INTERVAL_MS. Метка `data-reduced-motion` на `<html>` (система или настройка) оставляет в интерфейсе только плавное появление и исчезание. Состояния не передаются только цветом. Контраст текста, подписей, accent и danger к панели во всех палитрах не ниже 4.5 (tests/uiContrast.test.ts читает ui.css).
-- Качество: всё, что зависит от мощности (dpr, постобработка, размер пулов), читается из `settingsFor`, а не из констант. Явный выбор в настройках или `?quality=` главнее автоматики. Авто стартует с `initialQuality` (low при ≤ 4 ядрах, ≤ 4 ГБ или тач-экране уже 480 px) и за сессию только падает: `nextQuality` понижает на уровень, если за окно 3 с p5 FPS < 40 или просевших кадров > 15%, не чаще раза в 4 с, первые 2 с после старта и паузы не оцениваются. Смена уровня не пересоздаёт сцену: dpr меняет react-three-fiber, пулы пересобираются по count, EffectComposer — по флагам; `ComposerDisposer` освобождает буферы composer и материалы снятых проходов.
+- Качество: всё, что зависит от мощности (dpr, постобработка, размер пулов), читается из `settingsFor`, а не из констант. Явный выбор в настройках или `?quality=` главнее автоматики. Авто стартует с high на любом устройстве (на low игра выглядит мылом, а игрок не ищет настройку) и за сессию только падает: `nextQuality` понижает на уровень, если за окно 3 с p5 FPS < 40 или просевших кадров > 15%, не чаще раза в 4 с, первые 2 с после старта и паузы не оцениваются. Смена уровня не пересоздаёт сцену: dpr меняет react-three-fiber, пулы пересобираются по count, EffectComposer — по флагам; `ComposerDisposer` освобождает буферы composer и материалы снятых проходов.
 - Режимы: `?bench` — бессмертный забег с ботом на BENCH_SEED, 60 с замера после 2 с разогрева, без оверлеев; `?debug` — панель с FPS, draw calls, памятью GPU, коммитами React и слушателями.
 - Мобильные: viewport-fit=cover и user-scalable=no, theme-color следует за bg палитры, без резинки, выделения и контекстного меню; зоны касания не меньше 44 px. Потеря WebGL-контекста ставит паузу с сообщением (продолжить нельзя), восстановление запускает отсчёт; без WebGL 2 — экран NoWebGL. Wake Lock держится, пока status = running, и берётся заново при возврате на вкладку. Вибрация 10 мс на near-miss и 40 мс на удар, при reduced motion выключена.
 - Надёжность: каждый ресурс (геометрия, материал, текстура, рендер-таргет, слушатель, таймер) освобождается в cleanup; проверка — 10 забегов подряд в ?debug, geometries, textures и слушатели не растут. Ошибки React ловит ErrorBoundary.

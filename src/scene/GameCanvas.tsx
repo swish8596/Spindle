@@ -32,10 +32,9 @@ import { useGame, type GameSnapshot } from '../game/store';
 import { speedRatio, type WorldState } from '../game/world';
 import { bindInput, readInput, readPress } from '../input';
 import { feedbackBus } from '../platform/bus';
-import { deviceInfo, prefersReducedMotion } from '../platform/device';
+import { prefersReducedMotion } from '../platform/device';
 import {
   explicitQuality,
-  initialQuality,
   settingsFor,
   type QualityLevel,
   type QualitySettings,
@@ -302,7 +301,8 @@ export function GameCanvas() {
   );
   const qualitySetting = useSettings((s) => s.settings.quality);
   // автоуровень за сессию только падает; явный выбор в настройках или ?quality= главнее
-  const [autoLevel, setAutoLevel] = useState(() => initialQuality(deviceInfo()));
+  // авто стартует с high: на low игра выглядит мылом, а слабое устройство автокачество понизит за пару секунд
+  const [autoLevel, setAutoLevel] = useState<QualityLevel>('high');
   const explicit = useMemo(
     () => explicitQuality(window.location.search, qualitySetting),
     [qualitySetting],

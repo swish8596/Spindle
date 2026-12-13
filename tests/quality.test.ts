@@ -3,7 +3,6 @@ import {
   AUTO_QUALITY_COOLDOWN,
   AUTO_QUALITY_GRACE,
   explicitQuality,
-  initialQuality,
   nextQuality,
   settingsFor,
   type FrameSample,
@@ -86,19 +85,5 @@ describe('nextQuality', () => {
   it('не оценивает первые секунды после старта и паузы', () => {
     expect(nextQuality('high', { ...slow, sinceActive: AUTO_QUALITY_GRACE - 0.1 })).toBe('high');
     expect(nextQuality('high', { ...slow, sinceActive: AUTO_QUALITY_GRACE })).toBe('medium');
-  });
-});
-
-describe('initialQuality', () => {
-  const strong = { cores: 8, memoryGb: 8, touch: false, screenWidth: 1440 };
-  it('сильное устройство и неизвестные параметры — high', () => {
-    expect(initialQuality(strong)).toBe('high');
-    expect(initialQuality({ touch: false, screenWidth: 1440 })).toBe('high');
-    expect(initialQuality({ ...strong, touch: true, screenWidth: 800 })).toBe('high');
-  });
-  it('мало ядер, мало памяти или узкий тач-экран — low', () => {
-    expect(initialQuality({ ...strong, cores: 4 })).toBe('low');
-    expect(initialQuality({ ...strong, memoryGb: 4 })).toBe('low');
-    expect(initialQuality({ ...strong, touch: true, screenWidth: 390 })).toBe('low');
   });
 });

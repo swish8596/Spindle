@@ -69,11 +69,6 @@ export const AUTO_QUALITY_COOLDOWN = 4;
 export const AUTO_QUALITY_MIN_P5_FPS = 40;
 /** Понижать, если доля просевших кадров за окно выше */
 export const AUTO_QUALITY_MAX_DROPPED = 0.15;
-/** Ширина экрана, ниже которой тач-устройство считается телефоном (px) */
-const PHONE_WIDTH = 480;
-/** Ядер и гигабайт памяти у слабого устройства — не больше */
-const WEAK_CORES = 4;
-const WEAK_MEMORY_GB = 4;
 
 export interface FrameSample {
   p5Fps: number;
@@ -90,22 +85,4 @@ export function nextQuality(current: QualityLevel, s: FrameSample): QualityLevel
   if (s.p5Fps >= AUTO_QUALITY_MIN_P5_FPS && s.droppedRatio <= AUTO_QUALITY_MAX_DROPPED)
     return current;
   return current === 'high' ? 'medium' : 'low';
-}
-
-export interface DeviceInfo {
-  /** navigator.hardwareConcurrency; undefined — браузер не сообщает */
-  cores?: number;
-  /** navigator.deviceMemory (ГБ) */
-  memoryGb?: number;
-  touch: boolean;
-  screenWidth: number;
-}
-
-/** Начальный уровень автокачества по устройству */
-export function initialQuality(d: DeviceInfo): QualityLevel {
-  const weak =
-    (d.cores !== undefined && d.cores <= WEAK_CORES) ||
-    (d.memoryGb !== undefined && d.memoryGb <= WEAK_MEMORY_GB) ||
-    (d.touch && d.screenWidth < PHONE_WIDTH);
-  return weak ? 'low' : 'high';
 }
