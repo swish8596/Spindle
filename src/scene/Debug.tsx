@@ -1,8 +1,9 @@
-// Режим ?debug: FPS, draw calls, скорость, угол игрока и ползунок скорости.
+// Режим ?debug: FPS, draw calls, скорость, сложность, счётчики колец и включение бота.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { SPEED_MAX, SPEED_START } from '../game/constants';
-import type { WorldRef } from './GameCanvas';
+import { createBot } from '../game/bot';
+import { difficultyAt } from '../game/difficulty';
+import type { SimRef, WorldRef } from './GameCanvas';
 
 /** Как часто обновлять текст панели (с) */
 const REFRESH_INTERVAL = 0.25;
@@ -10,7 +11,7 @@ const REFRESH_INTERVAL = 0.25;
 /** DOM-элементы панели: панель живёт вне Canvas, зонд внутри пишет в них напрямую */
 export interface DebugEls {
   text: HTMLPreElement | null;
-  slider: HTMLInputElement | null;
+  bot: HTMLButtonElement | null;
 }
 
 export function DebugPanel({ els }: { els: MutableRefObject<DebugEls> }) {
@@ -27,33 +28,41 @@ export function DebugPanel({ els }: { els: MutableRefObject<DebugEls> }) {
       }}
     >
       <pre ref={(el) => void (els.current.text = el)} style={{ margin: 0 }} />
-      <label>
-        скорость
-        <input
-          ref={(el) => void (els.current.slider = el)}
-          type="range"
-          min={SPEED_START}
-          max={SPEED_MAX}
-          step={0.5}
-          defaultValue={SPEED_START}
-        />
-      </label>
+      {/* tabIndex -1: пробел остаётся прыжком и не жмёт кнопку */}
+      <button ref={(el) => void (els.current.bot = el)} type="button" tabIndex={-1}>
+        bot: выкл
+      </button>
     </div>
   );
 }
 
-export function DebugProbe({ world, els }: { world: WorldRef; els: MutableRefObject<DebugEls> }) {
+export function DebugProbe({
+  world,
+  sim,
+  els,
+}: {
+  world: WorldRef;
+  sim: SimRef;
+  els: MutableRefObject<DebugEls>;
+}) {
   const acc = useRef({ frames: 0, time: 0 });
 
   useEffect(() => {
-    const slider = els.current.slider;
-    if (!slider) return;
-    const onInput = () => {
-      world.current = { ...world.current, speed: slider.valueAsNumber };
+    const button = els.current.bot;
+    if (!button) return;
+    const onClick = () => {
+      sim.current.bot = sim.current.bot ? null : createBot();
+      button.textContent = sim.current.bot ? 'bot: вкл' : 'bot: выкл';
     };
-    slider.addEventListener('input', onInput);
-    return () => slider.removeEventListener('input', onInput);
-  }, [world, els]);
+    // нажатие на кнопку не должно доходить до тач-управления на контейнере
+    const stop = (e: Event) => e.stopPropagation();
+    button.addEventListener('click', onClick);
+    button.addEventListener('pointerdown', stop);
+    return () => {
+      button.removeEventListener('click', onClick);
+      button.removeEventListener('pointerdown', stop);
+    };
+  }, [sim, els]);
 
   useFrame((state, delta) => {
     const a = acc.current;
@@ -62,12 +71,18 @@ export function DebugProbe({ world, els }: { world: WorldRef; els: MutableRefObj
     const text = els.current.text;
     if (a.time < REFRESH_INTERVAL || !text) return;
     const w = world.current;
+    const s = sim.current;
     // calls здесь — от прошлого кадра: рендер идёт после подписчиков useFrame
     text.textContent =
-      `FPS   ${Math.round(a.frames / a.time)}\n` +
-      `calls ${state.gl.info.render.calls}\n` +
-      `speed ${w.speed.toFixed(1)}\n` +
-      `angle ${w.player.angle.toFixed(2)}`;
+      `FPS    ${Math.round(a.frames / a.time)}\n` +
+      `calls  ${state.gl.info.render.calls}\n` +
+      `speed  ${w.speed.toFixed(1)}\n` +
+      `diff   ${difficultyAt(w.distance).toFixed(2)}\n` +
+      `angle  ${w.player.angle.toFixed(2)}\n` +
+      `rings  ${w.obstacles.length}\n` +
+      `hits   ${s.hits}\n` +
+      `passes ${s.passes}\n` +
+      `margin ${s.lastMargin.toFixed(3)}`;
     a.frames = 0;
     a.time = 0;
   });

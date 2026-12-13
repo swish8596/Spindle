@@ -222,3 +222,6 @@ export const RING_SEGMENTS = 96;
 
 /** Ширина светящегося края проёма (рад) */
 export const RING_GAP_EDGE = 0.03;
+
+/** Ширина яркой кромки по внутреннему краю кольца (ед.) */
+export const RING_RIM_WIDTH = 0.12;

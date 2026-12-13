@@ -101,6 +101,8 @@ export function Trail({ world, palette }: { world: WorldRef; palette: Palette })
         depthWrite={false}
         blending={AdditiveBlending}
         side={DoubleSide}
+        // прозрачный двусторонний материал three рисует в два прохода; аддитивному смешиванию порядок не важен
+        forceSinglePass
       />
     </mesh>
   );

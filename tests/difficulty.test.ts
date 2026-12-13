@@ -25,6 +25,8 @@ describe('speedAt', () => {
   it('от SPEED_START до SPEED_MAX', () => {
     expect(speedAt(0)).toBe(SPEED_START);
     expect(speedAt(DIFFICULTY_RAMP_DISTANCE)).toBe(SPEED_MAX);
-    expect(speedAt(DIFFICULTY_RAMP_DISTANCE / 2)).toBeCloseTo(SPEED_START + 0.75 * (SPEED_MAX - SPEED_START));
+    expect(speedAt(DIFFICULTY_RAMP_DISTANCE / 2)).toBeCloseTo(
+      SPEED_START + 0.75 * (SPEED_MAX - SPEED_START),
+    );
   });
 });
