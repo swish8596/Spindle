@@ -19,7 +19,7 @@ export const ANGULAR_DAMPING = 10;
 export const FLIP_DURATION = 0.38;
 
 /** Перезарядка прыжка, отсчёт начинается после приземления (с) */
-export const FLIP_COOLDOWN = 0.45;
+export const FLIP_COOLDOWN = 1.15;
 
 /** Сколько нажатие прыжка ждёт, пока прыжок станет доступен (с) */
 export const FLIP_BUFFER_TIME = 0.12;
@@ -191,7 +191,7 @@ export const MIN_RING_SPACING = 14;
 
 /** Время между кольцами на старте и на максимальной сложности (с) */
 export const RING_TIME_GAP_START = 1.6;
-export const RING_TIME_GAP_MIN = 0.85;
+export const RING_TIME_GAP_MIN = 1.0;
 
 /** Какую долю доступного поворота спавнер позволяет требовать от игрока */
 export const REACH_SAFETY = 0.65;
