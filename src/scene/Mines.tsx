@@ -2,7 +2,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import {
-  Color,
   DoubleSide,
   Float32BufferAttribute,
   IcosahedronGeometry,
@@ -23,7 +22,7 @@ import {
   WIRE_EDGE_PX,
 } from '../game/constants';
 import type { WorldRef } from './GameCanvas';
-import type { Palette } from './palettes';
+import type { PaletteColors } from './paletteController';
 import { addBarycentric, WIRE_EDGE_GLSL } from './wire';
 
 const vertexShader = /* glsl */ `
@@ -48,7 +47,7 @@ const fragmentShader = /* glsl */ `
   varying float vDepth;
   uniform vec3 uBg;
   uniform vec3 uDanger;
-  uniform vec3 uLight;
+  uniform vec3 uAccent;
   uniform float uEdgePx;
   uniform float uFogNear;
   uniform float uFogFar;
@@ -56,12 +55,14 @@ const fragmentShader = /* glsl */ `
 
   // яркость граней тела относительно рёбер
   const float BODY_BRIGHTNESS = 0.55;
+  // насколько светлее акцента рёбра оболочки
+  const float LIGHT_MIX = 0.75;
 
   void main() {
     float edge = wireEdge(vBary, uEdgePx);
     // от оболочки остаются только рёбра
     if (vShell > 0.5 && edge < 0.05) discard;
-    vec3 col = vShell > 0.5 ? uLight : mix(uDanger * BODY_BRIGHTNESS, uDanger, edge);
+    vec3 col = vShell > 0.5 ? mix(uAccent, vec3(1.0), LIGHT_MIX) : mix(uDanger * BODY_BRIGHTNESS, uDanger, edge);
     float fog = smoothstep(uFogNear, uFogFar, vDepth);
     gl_FragColor = vec4(mix(col, uBg, sqrt(fog)), 1.0);
     #include <colorspace_fragment>
@@ -80,7 +81,7 @@ function part(radius: number, shell: number) {
 
 const dummy = new Object3D();
 
-export function Mines({ world, palette }: { world: WorldRef; palette: Palette }) {
+export function Mines({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
   const mesh = useMemo(() => {
     const body = part(MINE_RADIUS, 0);
     const shell = part(MINE_RADIUS * MINE_SHELL_SCALE, 1);
@@ -92,9 +93,9 @@ export function Mines({ world, palette }: { world: WorldRef; palette: Palette })
       fragmentShader,
       side: DoubleSide,
       uniforms: {
-        uBg: { value: new Color(palette.bg) },
-        uDanger: { value: new Color(palette.danger) },
-        uLight: { value: new Color(palette.light) },
+        uBg: { value: colors.bg },
+        uDanger: { value: colors.danger },
+        uAccent: { value: colors.accent },
         uEdgePx: { value: WIRE_EDGE_PX },
         uFogNear: { value: TUNNEL_FOG_NEAR },
         uFogFar: { value: TUNNEL_FOG_FAR },
@@ -104,7 +105,7 @@ export function Mines({ world, palette }: { world: WorldRef; palette: Palette })
     m.frustumCulled = false;
     m.count = 0;
     return m;
-  }, [palette]);
+  }, [colors]);
 
   useEffect(
     () => () => {

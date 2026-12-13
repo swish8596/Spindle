@@ -15,7 +15,8 @@ import { createStorage } from '../platform/storage';
 import { CameraRig } from './CameraRig';
 import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
 import { Mines } from './Mines';
-import { ICE } from './palettes';
+import { createPaletteController } from './paletteController';
+import { ICE, PALETTES } from './palettes';
 import { Player } from './Player';
 import { Rings } from './Rings';
 import { Trail } from './Trail';
@@ -96,20 +97,25 @@ function Scene({ debugEls }: { debugEls: MutableRefObject<DebugEls> | null }) {
 
   // мир вращается вокруг игрока, чтобы тот всегда был внизу экрана
   const rotor = useRef<Group>(null);
-  useFrame(() => {
+  const palette = useMemo(createPaletteController, []);
+  useFrame((_, delta) => {
     if (rotor.current) rotor.current.rotation.z = -world.current.player.angle;
+    // zoneIndex забега, а не только событие 'zone': при рестарте события нет, а цвет должен вернуться
+    palette.update(run.current.zoneIndex % PALETTES.length, delta);
   });
+  const { colors } = palette;
 
   return (
     <>
-      <color attach="background" args={[ICE.bg]} />
+      {/* фон — тот же объект Color, что у материалов */}
+      <primitive object={colors.bg} attach="background" />
       <CameraRig world={world} />
       <group ref={rotor}>
-        <Tunnel world={world} palette={ICE} />
-        <Rings world={world} palette={ICE} />
-        <Mines world={world} palette={ICE} />
-        <Trail world={world} palette={ICE} />
-        <Player world={world} palette={ICE} />
+        <Tunnel world={world} colors={colors} />
+        <Rings world={world} colors={colors} />
+        <Mines world={world} colors={colors} />
+        <Trail world={world} colors={colors} />
+        <Player world={world} colors={colors} />
       </group>
       {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
     </>

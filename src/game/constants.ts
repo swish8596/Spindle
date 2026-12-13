@@ -315,3 +315,8 @@ export const GATE_DASH_COUNT = 48;
 
 /** Скорость бега штрихов (периодов узора в секунду) */
 export const GATE_DASH_SPEED = 1.5;
+
+// ---- Визуал ----
+
+/** Время плавной смены палитры при входе в новую зону (с) */
+export const PALETTE_TRANSITION_TIME = 2;

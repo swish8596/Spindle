@@ -3,7 +3,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import {
-  Color,
   CylinderGeometry,
   DoubleSide,
   InstancedBufferAttribute,
@@ -28,7 +27,7 @@ import {
   TUNNEL_FOG_NEAR,
 } from '../game/constants';
 import type { WorldRef } from './GameCanvas';
-import type { Palette } from './palettes';
+import type { PaletteColors } from './paletteController';
 
 const INNER_RADIUS = TUBE_RADIUS - RING_DEPTH;
 
@@ -95,7 +94,7 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function Rings({ world, palette }: { world: WorldRef; palette: Palette }) {
+export function Rings({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
   const mesh = useMemo(() => {
     const disc = new RingGeometry(INNER_RADIUS, TUBE_RADIUS + RING_OUTER_OVERLAP, RING_SEGMENTS);
     // полоса по внутреннему краю, ось цилиндра Y → ось трубы Z
@@ -124,10 +123,10 @@ export function Rings({ world, palette }: { world: WorldRef; palette: Palette })
       fragmentShader,
       side: DoubleSide,
       uniforms: {
-        uBg: { value: new Color(palette.bg) },
-        uAccent: { value: new Color(palette.accent) },
-        uDanger: { value: new Color(palette.danger) },
-        uGate: { value: new Color(palette.gate) },
+        uBg: { value: colors.bg },
+        uAccent: { value: colors.accent },
+        uDanger: { value: colors.danger },
+        uGate: { value: colors.gate },
         uTime: { value: 0 },
         uDashBand: { value: GATE_DASH_BAND },
         uDashCount: { value: GATE_DASH_COUNT },
@@ -145,7 +144,7 @@ export function Rings({ world, palette }: { world: WorldRef; palette: Palette })
     m.frustumCulled = false;
     m.count = 0;
     return m;
-  }, [palette]);
+  }, [colors]);
 
   useEffect(
     () => () => {

@@ -2,7 +2,7 @@
 // Контур рисует шейдер по барицентрическим координатам: тело и контур — один draw call.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Color, MathUtils, OctahedronGeometry, ShaderMaterial, type Group } from 'three';
+import { MathUtils, OctahedronGeometry, ShaderMaterial, type Group } from 'three';
 import {
   MAX_ANGULAR_SPEED,
   PLAYER_FLIP_SCALE,
@@ -15,7 +15,7 @@ import {
 } from '../game/constants';
 import { flipProgress, playerPosition } from '../game/player';
 import type { WorldRef } from './GameCanvas';
-import type { Palette } from './palettes';
+import type { PaletteColors } from './paletteController';
 import { addBarycentric, WIRE_EDGE_GLSL } from './wire';
 
 const pos = { x: 0, y: 0 };
@@ -32,18 +32,21 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   varying vec3 vBary;
-  uniform vec3 uBody;
-  uniform vec3 uEdge;
+  uniform vec3 uAccent;
   uniform float uEdgePx;
   ${WIRE_EDGE_GLSL}
 
+  // насколько светлее акцента контур
+  const float LIGHT_MIX = 0.75;
+
   void main() {
-    gl_FragColor = vec4(mix(uBody, uEdge, wireEdge(vBary, uEdgePx)), 1.0);
+    vec3 edge = mix(uAccent, vec3(1.0), LIGHT_MIX);
+    gl_FragColor = vec4(mix(uAccent, edge, wireEdge(vBary, uEdgePx)), 1.0);
     #include <colorspace_fragment>
   }
 `;
 
-export function Player({ world, palette }: { world: WorldRef; palette: Palette }) {
+export function Player({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
   const group = useRef<Group>(null);
   const lean = useRef(0);
 
@@ -60,12 +63,11 @@ export function Player({ world, palette }: { world: WorldRef; palette: Palette }
         vertexShader,
         fragmentShader,
         uniforms: {
-          uBody: { value: new Color(palette.accent) },
-          uEdge: { value: new Color(palette.light) },
+          uAccent: { value: colors.accent },
           uEdgePx: { value: WIRE_EDGE_PX },
         },
       }),
-    [palette],
+    [colors],
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);

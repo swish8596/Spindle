@@ -1,7 +1,7 @@
 // Бесконечная труба: один открытый цилиндр, сетка линий и туман рисуются шейдером.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { BackSide, Color, CylinderGeometry, ShaderMaterial } from 'three';
+import { BackSide, CylinderGeometry, ShaderMaterial } from 'three';
 import {
   TUBE_RADIUS,
   TUNNEL_FAR_Z,
@@ -14,7 +14,7 @@ import {
   TUNNEL_RING_SPACING,
 } from '../game/constants';
 import type { WorldRef } from './GameCanvas';
-import type { Palette } from './palettes';
+import type { PaletteColors } from './paletteController';
 
 const vertexShader = /* glsl */ `
   varying vec2 vGrid;
@@ -70,7 +70,7 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function Tunnel({ world, palette }: { world: WorldRef; palette: Palette }) {
+export function Tunnel({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
   const geometry = useMemo(() => {
     const g = new CylinderGeometry(
       TUBE_RADIUS,
@@ -99,12 +99,13 @@ export function Tunnel({ world, palette }: { world: WorldRef; palette: Palette }
           uLineWidth: { value: TUNNEL_LINE_WIDTH },
           uFogNear: { value: TUNNEL_FOG_NEAR },
           uFogFar: { value: TUNNEL_FOG_FAR },
-          uBg: { value: new Color(palette.bg) },
-          uWall: { value: new Color(palette.wall) },
-          uAccent: { value: new Color(palette.accent) },
+          // ссылки на общие цвета: смена палитры видна без пересоздания материала
+          uBg: { value: colors.bg },
+          uWall: { value: colors.wall },
+          uAccent: { value: colors.accent },
         },
       }),
-    [palette],
+    [colors],
   );
 
   useEffect(() => () => geometry.dispose(), [geometry]);

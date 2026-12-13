@@ -1,16 +1,22 @@
 // След игрока: лента из TRAIL_SAMPLES сэмплов, один меш, сужается и гаснет к хвосту.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide } from 'three';
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  MeshBasicMaterial,
+} from 'three';
 import { TRAIL_SAMPLES, TRAIL_WIDTH } from '../game/constants';
 import { playerPosition } from '../game/player';
 import type { WorldRef } from './GameCanvas';
-import type { Palette } from './palettes';
+import type { PaletteColors } from './paletteController';
 
 const N = TRAIL_SAMPLES;
 const pos = { x: 0, y: 0 };
 
-export function Trail({ world, palette }: { world: WorldRef; palette: Palette }) {
+export function Trail({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
   // кольцевой буфер сэмплов: центр и боковой вектор (касательная к стенке)
   const ring = useMemo(
     () => ({
@@ -24,20 +30,16 @@ export function Trail({ world, palette }: { world: WorldRef; palette: Palette })
   );
   const head = useRef(-1);
 
-  // вершины упорядочены по возрасту сэмпла, поэтому индексы и цвета постоянны
+  // вершины упорядочены по возрасту сэмпла, поэтому индексы и затухание постоянны;
+  // в вершинах только яркость, цвет даёт материал
   const geometry = useMemo(() => {
     const g = new BufferGeometry();
     const position = new BufferAttribute(new Float32Array(N * 2 * 3), 3);
     const color = new Float32Array(N * 2 * 3);
-    const accent = new Color(palette.accent);
     const index: number[] = [];
     for (let i = 0; i < N; i++) {
       const fade = 1 - i / (N - 1);
-      for (let k = 0; k < 2; k++) {
-        color[(i * 2 + k) * 3] = accent.r * fade;
-        color[(i * 2 + k) * 3 + 1] = accent.g * fade;
-        color[(i * 2 + k) * 3 + 2] = accent.b * fade;
-      }
+      color.fill(fade, i * 6, i * 6 + 6);
       if (i < N - 1) {
         const a = i * 2;
         index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -47,8 +49,23 @@ export function Trail({ world, palette }: { world: WorldRef; palette: Palette })
     g.setAttribute('color', new BufferAttribute(color, 3));
     g.setIndex(index);
     return g;
-  }, [palette]);
+  }, []);
+  const material = useMemo(() => {
+    const m = new MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      side: DoubleSide,
+      // прозрачный двусторонний материал three рисует в два прохода; аддитивному смешиванию порядок не важен
+      forceSinglePass: true,
+    });
+    // ссылка на общий цвет, а не копия: смена палитры видна сразу
+    m.color = colors.accent;
+    return m;
+  }, [colors]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => material.dispose(), [material]);
 
   useFrame((_, delta) => {
     const w = world.current;
@@ -94,16 +111,6 @@ export function Trail({ world, palette }: { world: WorldRef; palette: Palette })
   });
 
   return (
-    <mesh geometry={geometry} frustumCulled={false}>
-      <meshBasicMaterial
-        vertexColors
-        transparent
-        depthWrite={false}
-        blending={AdditiveBlending}
-        side={DoubleSide}
-        // прозрачный двусторонний материал three рисует в два прохода; аддитивному смешиванию порядок не важен
-        forceSinglePass
-      />
-    </mesh>
+    <mesh geometry={geometry} material={material} frustumCulled={false} />
   );
 }

@@ -1,0 +1,34 @@
+import { Color } from 'three';
+import { describe, expect, it } from 'vitest';
+import { PALETTE_TRANSITION_TIME } from '../src/game/constants';
+import { createPaletteController } from '../src/scene/paletteController';
+import { EMBER, ICE } from '../src/scene/palettes';
+
+const hex = (c: Color) => '#' + c.getHexString();
+
+describe('createPaletteController', () => {
+  it('стартует с Ice', () => {
+    const c = createPaletteController();
+    expect(hex(c.colors.bg)).toBe(ICE.bg);
+    expect(hex(c.colors.accent)).toBe(ICE.accent);
+  });
+
+  it('плавно доходит до палитры зоны и не меняет объекты Color', () => {
+    const c = createPaletteController();
+    const accent = c.colors.accent;
+    c.update(1, PALETTE_TRANSITION_TIME / 2);
+    expect(hex(c.colors.accent)).not.toBe(ICE.accent);
+    expect(hex(c.colors.accent)).not.toBe(EMBER.accent);
+    c.update(1, PALETTE_TRANSITION_TIME);
+    expect(hex(c.colors.accent)).toBe(EMBER.accent);
+    expect(hex(c.colors.danger)).toBe(EMBER.danger);
+    expect(c.colors.accent).toBe(accent);
+  });
+
+  it('возврат к Ice при рестарте посреди перехода', () => {
+    const c = createPaletteController();
+    c.update(1, PALETTE_TRANSITION_TIME / 2);
+    c.update(0, PALETTE_TRANSITION_TIME);
+    expect(hex(c.colors.wall)).toBe(ICE.wall);
+  });
+});

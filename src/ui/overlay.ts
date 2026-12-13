@@ -12,7 +12,8 @@ export const overlay: CSSProperties = {
   justifyContent: 'center',
   gap: 12,
   pointerEvents: 'none',
-  color: ICE.light,
+  // светлый текст прежнего ICE.light; палитры этот цвет больше не хранят
+  color: '#eaf8ff',
   font: '16px system-ui, sans-serif',
   textAlign: 'center',
   textShadow: `0 0 8px ${ICE.bg}`,
