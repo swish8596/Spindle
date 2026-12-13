@@ -2,6 +2,8 @@
 
 <!-- СКРИНШОТ 1: docs/media/run.gif — первые 5 секунд забега, 800 px по ширине -->
 
+Играть: https://spindle-delta.vercel.app
+
 Раннер внутри бесконечной трубы: бежишь по внутренней стенке, вместо полос — непрерывный угол, а через центр трубы можно перепрыгнуть на противоположную стену.
 
 ## Как играть
@@ -80,7 +82,7 @@ docs/          журналы замеров и плейтестов, извес
 1. Залить репозиторий на GitHub.
 2. На vercel.com: Add New → Project → выбрать репозиторий. Vercel сам определит Vite: build `npm run build`, output `dist`. В Settings → General выбрать Node 24.
 3. Каждый push в main публикуется, у pull request появляется превью. Перед слиянием GitHub Actions (`.github/workflows/ci.yml`) прогоняет lint, typecheck, test и build.
-4. После первого деплоя заменить `https://example.com/` в `index.html` (`og:url`, `og:image`, `twitter:image`) на адрес сайта и положить `public/og.png` (см. `docs/og-todo.md`).
+4. Адрес сайта https://spindle-delta.vercel.app прописан в `index.html` (`og:url`, `og:image`, `twitter:image`); при смене домена заменить его там. Картинка превью `public/og.png` — см. `docs/og-todo.md`.
 
 ## Ограничения и планы
 

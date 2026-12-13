@@ -7,4 +7,4 @@
 3. Начать забег и доехать до зоны Moss или Void, где есть кольцо с минами крупным планом. Удобно открыть `?bench`: бот едет сам, но после 62 с поверх появится панель замера — снимать раньше.
 4. DevTools → Cmd+Shift+P → «Capture screenshot». Сохранить как `public/og.png`.
 5. Проверить вес: лучше меньше 300 кБ (при необходимости пережать любым оптимизатором PNG).
-6. После деплоя заменить `https://example.com/` в `index.html` (`og:url`, `og:image`, `twitter:image`) на настоящий адрес и проверить карточку в https://www.opengraph.xyz/ или в отладчике ссылок Telegram (@WebpageBot).
+6. Адрес сайта уже прописан в `index.html`; после деплоя og.png проверить карточку в https://www.opengraph.xyz/ или в отладчике ссылок Telegram (@WebpageBot).
