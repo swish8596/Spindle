@@ -11,9 +11,11 @@ import { useGame, type GameSnapshot } from '../game/store';
 import type { WorldState } from '../game/world';
 import { bindInput, readInput, readPress } from '../input';
 import { feedbackBus } from '../platform/bus';
+import { qualityFromSearch, settingsFor, type QualitySettings } from '../platform/quality';
 import { createStorage } from '../platform/storage';
 import { CameraRig } from './CameraRig';
 import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
+import { Effects } from './Effects';
 import { Mines } from './Mines';
 import { createPaletteController } from './paletteController';
 import { ICE, PALETTES } from './palettes';
@@ -92,7 +94,13 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
   return { run, world, sim };
 }
 
-function Scene({ debugEls }: { debugEls: MutableRefObject<DebugEls> | null }) {
+function Scene({
+  debugEls,
+  settings,
+}: {
+  debugEls: MutableRefObject<DebugEls> | null;
+  settings: QualitySettings;
+}) {
   const { run, world, sim } = useSimulation();
 
   // мир вращается вокруг игрока, чтобы тот всегда был внизу экрана
@@ -117,6 +125,7 @@ function Scene({ debugEls }: { debugEls: MutableRefObject<DebugEls> | null }) {
         <Trail world={world} colors={colors} />
         <Player world={world} colors={colors} />
       </group>
+      <Effects world={world} settings={settings} />
       {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
     </>
   );
@@ -124,6 +133,7 @@ function Scene({ debugEls }: { debugEls: MutableRefObject<DebugEls> | null }) {
 
 export function GameCanvas() {
   const debug = useMemo(() => new URLSearchParams(window.location.search).has('debug'), []);
+  const settings = useMemo(() => settingsFor(qualityFromSearch(window.location.search)), []);
   const debugEls = useRef<DebugEls>({ text: null, bot: null });
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => (container.current ? bindInput(container.current) : undefined), []);
@@ -142,11 +152,11 @@ export function GameCanvas() {
       }}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={[1, settings.dprMax]}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ fov: CAMERA_FOV }}
       >
-        <Scene debugEls={debug ? debugEls : null} />
+        <Scene debugEls={debug ? debugEls : null} settings={settings} />
       </Canvas>
       {debug && <DebugPanel els={debugEls} />}
     </div>

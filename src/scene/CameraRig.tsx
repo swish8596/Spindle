@@ -25,16 +25,14 @@ import {
 import { flipProgress } from '../game/player';
 import { speedRatio } from '../game/world';
 import { feedbackBus } from '../platform/bus';
+import { prefersReducedMotion } from '../platform/device';
 import type { WorldRef } from './GameCanvas';
 
 const LOOK_AT = new Vector3(0, CAMERA_LOOK_Y, CAMERA_LOOK_Z);
 
 export function CameraRig({ world }: { world: WorldRef }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
-  const reducedMotion = useMemo(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    [],
-  );
+  const reducedMotion = useMemo(prefersReducedMotion, []);
   const roll = useRef(0);
   const baseFov = useRef(CAMERA_FOV);
   const wasFlipping = useRef(false);

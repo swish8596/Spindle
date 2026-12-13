@@ -320,3 +320,22 @@ export const GATE_DASH_SPEED = 1.5;
 
 /** Время плавной смены палитры при входе в новую зону (с) */
 export const PALETTE_TRANSITION_TIME = 2;
+
+/** Bloom: сила, порог яркости и радиус размытия */
+export const BLOOM_INTENSITY = 0.9;
+export const BLOOM_THRESHOLD = 0.25;
+export const BLOOM_RADIUS = 0.6;
+
+/** Уровни mipmap-размытия bloom: каждый уровень — два draw call, по умолчанию 8 не влезает в бюджет */
+export const BLOOM_LEVELS = 5;
+
+/** Виньетка: отступ и сила затемнения */
+export const VIGNETTE_OFFSET = 0.3;
+export const VIGNETTE_DARKNESS = 0.6;
+
+/** Хроматическая аберрация на максимальной скорости (смещение в долях экрана) */
+export const CHROMA_SPEED_OFFSET = 0.0012;
+
+/** Всплеск аберрации при ударе и время его затухания (доли экрана; с) */
+export const CHROMA_HIT_OFFSET = 0.004;
+export const CHROMA_HIT_TIME = 0.25;

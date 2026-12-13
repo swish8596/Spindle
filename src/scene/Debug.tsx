@@ -1,5 +1,5 @@
 // Режим ?debug: FPS, draw calls, скорость, сложность, зона, препятствия, статус и счёт забега, бот.
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { createBot } from '../game/bot';
 import { difficultyAt, zoneAt } from '../game/difficulty';
@@ -49,6 +49,21 @@ export function DebugProbe({
 }) {
   const acc = useRef({ frames: 0, time: 0 });
   const mineDeaths = useRef(0);
+  // draw calls прошлого кадра целиком, со всеми проходами постобработки
+  const calls = useRef(0);
+  const gl = useThree((s) => s.gl);
+
+  useEffect(() => {
+    // composer зовёт render на каждый проход, и авто-сброс оставил бы только последний
+    gl.info.autoReset = false;
+    return () => void (gl.info.autoReset = true);
+  }, [gl]);
+
+  // раньше всех подписчиков кадра: всё, что накопилось с прошлого сброса, — это прошлый кадр
+  useFrame(() => {
+    calls.current = gl.info.render.calls;
+    gl.info.reset();
+  }, -2);
 
   useEffect(
     () =>
@@ -75,7 +90,7 @@ export function DebugProbe({
     };
   }, [sim, els]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const a = acc.current;
     a.frames++;
     a.time += delta;
@@ -92,10 +107,9 @@ export function DebugProbe({
       else if (o.gapSpin !== 0) gates++;
       else rings++;
     }
-    // calls здесь — от прошлого кадра: рендер идёт после подписчиков useFrame
     text.textContent =
       `FPS    ${Math.round(a.frames / a.time)}\n` +
-      `calls  ${state.gl.info.render.calls}\n` +
+      `calls  ${calls.current}\n` +
       `speed  ${w.speed.toFixed(1)}\n` +
       `diff   ${difficultyAt(w.distance).toFixed(2)}\n` +
       `angle  ${w.player.angle.toFixed(2)}\n` +
