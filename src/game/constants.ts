@@ -362,3 +362,25 @@ export const ZONE_WAVE_OPACITY = 0.9;
 /** Всплеск обзора при смене зоны: прибавка к FOV (градусы) и время туда и обратно (с) */
 export const ZONE_FOV_BOOST = 6;
 export const ZONE_FOV_TIME = 0.6;
+
+/** Частицы: размер (ед.) и время жизни (с) */
+export const PARTICLE_SIZE = 0.07;
+export const PARTICLE_LIFE_MIN = 0.5;
+export const PARTICLE_LIFE_MAX = 0.9;
+
+/** Искры near miss: число и наибольшая скорость (ед./с) */
+export const NEAR_MISS_SPARKS = 24;
+export const NEAR_MISS_SPARK_SPEED = 4;
+
+/** Кольцо искр flip-through: число и скорость разлёта (ед./с) */
+export const FLIP_SPARKS = 32;
+export const FLIP_SPARK_SPEED = 5;
+
+/** Осколки при ударе: число и наибольшая скорость (ед./с) */
+export const HIT_SHARDS = 60;
+export const HIT_SHARD_SPEED = 9;
+
+/** Ударная волна при ударе: время, конечный радиус (ед.) и начальная прозрачность */
+export const SHOCKWAVE_TIME = 0.4;
+export const SHOCKWAVE_RADIUS = 4;
+export const SHOCKWAVE_OPACITY = 0.8;

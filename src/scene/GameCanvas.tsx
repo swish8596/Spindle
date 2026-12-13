@@ -17,6 +17,7 @@ import { CameraRig } from './CameraRig';
 import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
 import { Effects } from './Effects';
 import { Mines } from './Mines';
+import { Particles } from './Particles';
 import { createPaletteController } from './paletteController';
 import { ICE, PALETTES } from './palettes';
 import { Player } from './Player';
@@ -127,6 +128,7 @@ function Scene({
         <Mines world={world} colors={colors} />
         <Trail world={world} colors={colors} />
         <Player world={world} colors={colors} />
+        <Particles world={world} colors={colors} count={settings.particles} />
       </group>
       <ZoneWave colors={colors} />
       <Effects world={world} settings={settings} />
