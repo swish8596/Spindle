@@ -1,0 +1,163 @@
+/* Интерфейс Spindle: только DOM и CSS. Цвета палитры приходят в --accent, --danger, --bg. */
+
+:root {
+  --accent: #7fd1ff;
+  --danger: #ff4d6d;
+  --bg: #05070d;
+  --text: #eef4ff;
+  --panel: color-mix(in srgb, var(--bg) 92%, transparent);
+  --font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --pad-top: max(12px, env(safe-area-inset-top));
+  --pad-right: max(12px, env(safe-area-inset-right));
+  --pad-bottom: max(12px, env(safe-area-inset-bottom));
+  --pad-left: max(12px, env(safe-area-inset-left));
+}
+
+/* корень прозрачен для касаний: игровое управление не перекрывается */
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: clamp(13px, 1.6vw + 8px, 18px);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#ui button,
+#ui .panel {
+  pointer-events: auto;
+}
+
+#ui button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#ui :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 2px solid color-mix(in srgb, var(--text) 35%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  letter-spacing: 0.06em;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 16px;
+  padding: clamp(16px, 4vw, 28px);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 50%);
+}
+
+.panel-title {
+  margin: 0 0 16px;
+  font-size: clamp(18px, 2vw + 12px, 26px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(260px, 80vw);
+}
+
+.fade-in {
+  animation: fade-in 0.25s ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- пауза --- */
+
+.pause-btn {
+  position: absolute;
+  top: var(--pad-top);
+  right: var(--pad-right);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
+  opacity: 0.7;
+}
+
+.pause-btn::before {
+  content: '';
+  width: 12px;
+  height: 14px;
+  border-inline: 4px solid currentColor;
+  box-sizing: border-box;
+}
+
+.pause-btn:hover,
+.pause-btn:focus-visible {
+  opacity: 1;
+}
+
+/* на тач-устройствах кнопка крупнее и заметнее: Esc там нет */
+@media (pointer: coarse) {
+  .pause-btn {
+    width: 52px;
+    height: 52px;
+    opacity: 0.95;
+    background: var(--panel);
+  }
+}
+
+.countdown {
+  font-size: clamp(64px, 18vw, 160px);
+  font-weight: 700;
+  color: var(--accent);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: count-pop 1s ease-out both;
+}
+
+@keyframes count-pop {
+  from {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+  20% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}

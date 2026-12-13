@@ -19,6 +19,9 @@ const exercise = (e: AudioEngine) => {
   e.update(0.5, 1);
   e.toggleMute();
   e.setVolume(0.3);
+  e.setPaused(true);
+  e.setPaused(false);
+  e.stop();
   return e.getBeatPhase();
 };
 

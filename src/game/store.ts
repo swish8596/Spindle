@@ -1,6 +1,7 @@
 // zustand-стор интерфейса: статус забега, счёт, комбо, рекорд.
 // Обновляется только при смене целой части счёта, combo или статуса, а не каждый кадр.
 import { create } from 'zustand';
+import { PLAYING, pause, requestResume, type PauseState } from './pause';
 import type { RunStatus } from './run';
 import { multiplier } from './scoring';
 
@@ -18,6 +19,15 @@ export interface GameStore extends GameSnapshot {
   sync(snapshot: GameSnapshot): void;
   /** Рекорд, загруженный из хранилища */
   setBest(n: number): void;
+  pause: PauseState;
+  /** Команда интерфейса игровому циклу; цикл выполняет её в ближайшем кадре и сбрасывает */
+  command: 'menu' | null;
+  /** Пауза; только во время бега */
+  pauseGame(): void;
+  /** Из паузы — обратный отсчёт */
+  resumeGame(): void;
+  /** Новый забег в состоянии ready */
+  exitToMenu(): void;
 }
 
 export function createGameStore() {
@@ -28,6 +38,8 @@ export function createGameStore() {
     multiplier: 1,
     best: 0,
     newBest: false,
+    pause: PLAYING,
+    command: null,
     sync({ status, score: raw, combo }) {
       const cur = get();
       const score = Math.floor(raw);
@@ -46,6 +58,16 @@ export function createGameStore() {
     },
     setBest(best) {
       set({ best });
+    },
+    pauseGame() {
+      const { status, pause: p } = get();
+      if (status === 'running') set({ pause: pause(p) });
+    },
+    resumeGame() {
+      set({ pause: requestResume(get().pause) });
+    },
+    exitToMenu() {
+      set({ pause: PLAYING, command: 'menu' });
     },
   }));
 }

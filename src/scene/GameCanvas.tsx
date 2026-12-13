@@ -6,6 +6,7 @@ import { audio } from '../audio';
 import { CAMERA_FOV, MAX_FRAME_DT } from '../game/constants';
 import { createBot, stepBot, type BotState } from '../game/bot';
 import { stepFlipBuffer } from '../game/inputBuffer';
+import { isSimActive, stepPause } from '../game/pause';
 import { canFlip } from '../game/player';
 import {
   canRestart,
@@ -79,9 +80,17 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
     const input = readInput();
     const press = readPress();
     const s = sim.current;
+    const game = useGame.getState();
     let r = run.current;
     let feedback = NO_FEEDBACK;
-    if (press && (r.status === 'ready' || canRestart(r))) {
+    if (game.command === 'menu') {
+      r = createRun(Date.now());
+      flipBuffer.current = 0;
+      useGame.setState({ command: null });
+    } else if (!isSimActive(game.pause)) {
+      // пауза и отсчёт: мир стоит, прочитанный выше ввод выбрасывается
+      if (game.pause.mode === 'resuming') useGame.setState({ pause: stepPause(game.pause, dt) });
+    } else if (press && (r.status === 'ready' || canRestart(r))) {
       // в кадре старта мир не шагает: та же клавиша не должна стать прыжком
       r = startRun(r.status === 'ready' ? r : createRun(Date.now()));
       flipBuffer.current = 0;
@@ -137,6 +146,14 @@ function Scene({
 
   // звук: события забега, старт музыки, прыжок и приземление по смене player.flip
   useEffect(() => feedbackBus.on((f) => audio.feedback(f, run.current.combo)), [run]);
+  // звук молчит на паузе и во время отсчёта, возвращается вместе с управлением
+  useEffect(
+    () =>
+      useGame.subscribe((g, prev) => {
+        if (g.pause.mode !== prev.pause.mode) audio.setPaused(g.pause.mode !== 'play');
+      }),
+    [],
+  );
   const heard = useRef<{ status: RunStatus; flip: boolean }>({ status: 'ready', flip: false });
   useFrame(() => {
     const r = run.current;
@@ -148,6 +165,9 @@ function Scene({
       if (h.status !== 'running') audio.start(r.world.spawner.rngState);
       else if (flip && !h.flip) audio.flip();
       else if (!flip && h.flip) audio.land();
+    } else if (r.status === 'ready' && h.status === 'running') {
+      // выход в меню посреди забега
+      audio.stop();
     }
     h.status = r.status;
     h.flip = flip;

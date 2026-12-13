@@ -70,6 +70,10 @@ export interface AudioEngine {
   getBeatPhase(): number;
   toggleMute(): void;
   setVolume(volume: number): void;
+  /** Пауза игры: громкость в 0 и suspend, как при mute */
+  setPaused(paused: boolean): void;
+  /** Забег прерван без смерти (выход в меню): музыка затихает, как после смерти */
+  stop(): void;
   debug(): { state: string; voices: number; muted: boolean };
 }
 
@@ -99,6 +103,8 @@ export function createStubEngine(): AudioEngine {
     getBeatPhase: () => 1,
     toggleMute: noop,
     setVolume: noop,
+    setPaused: noop,
+    stop: noop,
     debug: () => ({ state: 'unavailable', voices: 0, muted: false }),
   };
 }
@@ -125,6 +131,7 @@ export function createAudioEngine(
   const Context = Ctx;
   const prefs: AudioPrefs = storage.loadAudio() ?? { volume: DEFAULT_VOLUME, muted: false };
   let failed = false;
+  let paused = false;
   let active = 0;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
   let graph: {
@@ -135,7 +142,7 @@ export function createAudioEngine(
   } | null = null;
 
   const hidden = () => typeof document !== 'undefined' && document.hidden;
-  const shouldPlay = () => !prefs.muted && !hidden();
+  const shouldPlay = () => !prefs.muted && !paused && !hidden();
 
   function build(): void {
     const ctx = new Context();
@@ -208,7 +215,7 @@ export function createAudioEngine(
     graph = { core, master, music: createMusic(core), sfx: createSfx(core) };
   }
 
-  /** Mute или скрытая вкладка: громкость в 0, затем suspend; иначе resume и громкость обратно */
+  /** Mute, пауза или скрытая вкладка: громкость в 0, затем suspend; иначе resume и громкость обратно */
   function apply(): void {
     if (!graph) return;
     const { core, master } = graph;
@@ -295,6 +302,11 @@ export function createAudioEngine(
       storage.saveAudio(prefs);
       apply();
     }, undefined),
+    setPaused: guard((p: boolean) => {
+      paused = p;
+      apply();
+    }, undefined),
+    stop: guard(() => graph?.music.die(), undefined),
     debug: () => ({
       state: failed ? 'failed' : (graph?.core.ctx.state ?? 'locked'),
       voices: active,

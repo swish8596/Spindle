@@ -49,3 +49,25 @@ describe('store.sync', () => {
     expect(store.getState()).toMatchObject({ best: 100, newBest: false });
   });
 });
+
+describe('store: пауза и выход в меню', () => {
+  it('пауза только во время бега', () => {
+    const store = createGameStore();
+    store.getState().pauseGame();
+    expect(store.getState().pause.mode).toBe('play');
+    store.getState().sync({ status: 'running', score: 0, combo: 0 });
+    store.getState().pauseGame();
+    expect(store.getState().pause.mode).toBe('paused');
+  });
+
+  it('resumeGame запускает отсчёт, exitToMenu снимает паузу и ставит команду', () => {
+    const store = createGameStore();
+    store.getState().sync({ status: 'running', score: 0, combo: 0 });
+    store.getState().pauseGame();
+    store.getState().resumeGame();
+    expect(store.getState().pause.mode).toBe('resuming');
+    store.getState().pauseGame();
+    store.getState().exitToMenu();
+    expect(store.getState()).toMatchObject({ pause: { mode: 'play' }, command: 'menu' });
+  });
+});

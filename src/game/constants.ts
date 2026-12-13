@@ -253,6 +253,9 @@ export const FLIP_THROUGH_POINTS = 25;
 /** Стоп-кадр после удара (с) */
 export const HIT_STOP_TIME = 0.12;
 
+/** Обратный отсчёт после паузы перед возвращением управления (с), по секунде на цифру */
+export const RESUME_COUNTDOWN = 3;
+
 /** Через сколько после смерти можно начать новый забег (с) */
 export const DEATH_RESTART_DELAY = 0.35;
 
