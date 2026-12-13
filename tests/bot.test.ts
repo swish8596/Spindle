@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBot, botDecision, stepBot } from '../src/game/bot';
+import { botDecision, botFlipDecision, createBot, stepBot, type BotState } from '../src/game/bot';
 import { BOT_REACTION_DELAY, MAX_ANGULAR_SPEED } from '../src/game/constants';
 import type { Ring } from '../src/game/types';
 import { createWorld, stepWorld, type WorldState } from '../src/game/world';
@@ -108,5 +108,77 @@ describe('botDecision для врат', () => {
     expect(botDecision(w)).toBe(1);
     const back = withRings([ring({ gapCenter: 0, gapSpin: -1, z: 32 })]);
     expect(botDecision(back)).toBe(-1);
+  });
+});
+
+describe('параметры бота', () => {
+  it('по умолчанию задержка BOT_REACTION_DELAY и без прыжков', () => {
+    const bot = createBot();
+    expect(bot.delay).toBe(BOT_REACTION_DELAY);
+    expect(bot.mode).toBe('none');
+  });
+
+  it.each([0.08, 0.3])('исполняет решение с заданной задержкой %f', (delay) => {
+    const bot = createBot({ delay });
+    let w = withRings([ring({ gapCenter: 2, z: 1000, prevZ: 1000 })]);
+    const axes: number[] = [];
+    while (w.time < delay + 0.1) {
+      axes.push(stepBot(bot, w));
+      w = { ...w, time: w.time + DT };
+    }
+    const delayFrames = Math.round(delay / DT);
+    expect(axes.slice(0, delayFrames).every((a) => a === 0)).toBe(true);
+    expect(axes[delayFrames]).toBe(1);
+  });
+});
+
+/** Гонит мир с ботом, пока не пройдёт n колец; возвращает события колец и число прыжков */
+function drive(bot: BotState, seed: number, n: number) {
+  let world = createWorld(seed);
+  const rings: { airborne: boolean; hit: boolean }[] = [];
+  let flips = 0;
+  while (rings.length < n) {
+    const axis = stepBot(bot, world);
+    const r = stepWorld(world, { axis, flip: bot.flip }, DT);
+    if (!world.player.flip && r.world.player.flip) flips++;
+    world = r.world;
+    for (const e of r.events) if (e.kind === 'ring') rings.push(e);
+  }
+  return { rings, flips };
+}
+
+describe('прыжки бота', () => {
+  it('steer+flip без разброса не бьётся в первой зоне, и каждый прыжок проходит кольцо', () => {
+    const { rings, flips } = drive(createBot({ flips: 'steer+flip' }), 3, 12);
+    expect(rings.every((e) => !e.hit)).toBe(true);
+    expect(flips).toBeGreaterThan(0);
+    expect(flips).toBe(rings.filter((e) => e.airborne).length);
+  });
+
+  it('flip-only не крутит ось', () => {
+    const bot = createBot({ flips: 'flip-only' });
+    const w = withRings([ring({ gapCenter: 2, z: 1000, prevZ: 1000 })]);
+    for (let t = 0; t < 1; t += DT) stepBot(bot, { ...w, time: t });
+    expect(bot.axes.every((a) => a === 0)).toBe(true);
+  });
+
+  it('не прыгает через кольцо с миной на его z', () => {
+    const bot = createBot({ flips: 'steer+flip', delay: 0 });
+    const base = withRings([ring({ z: 1 })]);
+    const w: WorldState = {
+      ...base,
+      obstacles: [...base.obstacles, { kind: 'mine', id: 2, z: 1, prevZ: 1, radius: 1 }],
+    };
+    expect(botFlipDecision(bot, w, w.player)).toBe(false);
+    // решение по кольцу принято, повторно не пересматривается
+    expect(bot.decidedRingId).toBe(1);
+  });
+
+  it('разброс сдвигает момент нажатия в пределах ±flipJitter', () => {
+    const bot = createBot({ flips: 'steer+flip', flipJitter: 0.1, seed: 7 });
+    for (let id = 1; id <= 50; id++) {
+      botFlipDecision(bot, withRings([ring({ id, z: 1000, prevZ: 1000 })]), createWorld(1).player);
+      expect(Math.abs(bot.flipOffset)).toBeLessThanOrEqual(0.1);
+    }
   });
 });

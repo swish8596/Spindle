@@ -20,7 +20,7 @@ src/
     inputBuffer.ts    буфер нажатия прыжка (FLIP_BUFFER_TIME)
     difficulty.ts     difficultyAt, speedAt, zoneAt, timeToReach: сложность, скорость и зоны по дистанции
     spawner.ts        честный генератор колец, мин и врат: проём всегда достижим из предыдущего
-    bot.ts            программный игрок с задержкой реакции (тест проходимости и ?debug)
+    bot.ts            программный игрок: задержка реакции, режимы прыжков none | steer+flip | flip-only, разброс нажатия (тест проходимости, ?debug, симуляция баланса)
     math.ts           clamp, lerp
     scoring.ts        очки: multiplier, applyRingPass, totalScore, тип Feedback
     run.ts            состояние забега ready → running → dead: createRun, startRun, stepRun, canRestart, runScore; счётчики bestComboInRun, nearMisses, flipThroughs; immortal только для ?bench
@@ -84,8 +84,10 @@ src/
     settings.ts       Settings { volume, muted, quality, reducedMotion, touchSensitivity, language }, validateSettings никогда не бросает, loadSettings переносит старый spindle:audio
     storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadSettings/saveSettings по spindle:settings, loadAudio только для переноса старого spindle:audio, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
+scripts/balance.ts    симуляция баланса: боты 0.08/0.15/0.30 с × режимы прыжков, 200 seed по 120 с, таблицы по ботам и зонам; запуск npm run balance
 tests/                тесты vitest
 docs/perf-log.md      журнал замеров: дата, окружение, FPS p50 и p5, draw calls, треугольники, память до и после
+docs/playtest-log.md  журнал плейтестов владельца: устройство, управление, время, причина смерти, ощущение
 ```
 
 ## Правила
@@ -129,6 +131,7 @@ npm test            # vitest run
 npm run test:watch  # vitest в режиме наблюдения
 npm run lint        # eslint
 npm run typecheck   # tsc --noEmit
+npm run balance     # симуляция баланса (vitest с BALANCE=1), печатает таблицы
 ```
 
 ## Порядок этапов
