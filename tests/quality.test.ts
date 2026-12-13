@@ -40,6 +40,18 @@ describe('settingsFor', () => {
 });
 
 describe('qualityFromSearch', () => {
+  it('без ?quality берётся настройка, auto — high', () => {
+    expect(qualityFromSearch('', 'low')).toBe('low');
+    expect(qualityFromSearch('', 'medium')).toBe('medium');
+    expect(qualityFromSearch('', 'auto')).toBe('high');
+    expect(qualityFromSearch('?quality=junk', 'low')).toBe('low');
+  });
+
+  it('?quality в адресе важнее настройки', () => {
+    expect(qualityFromSearch('?quality=high', 'low')).toBe('high');
+    expect(qualityFromSearch('?quality=low', 'high')).toBe('low');
+  });
+
   it('читает ?quality, по умолчанию и при мусоре — high', () => {
     expect(qualityFromSearch('?quality=low')).toBe('low');
     expect(qualityFromSearch('?debug&quality=medium')).toBe('medium');

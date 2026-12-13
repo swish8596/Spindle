@@ -3,6 +3,8 @@
 const LEFT = new Set(['ArrowLeft', 'KeyA']);
 const RIGHT = new Set(['ArrowRight', 'KeyD']);
 const FLIP = new Set(['Space', 'ArrowUp', 'KeyW']);
+// не засчитываются как «любая клавиша» для старта и рестарта
+const NOT_PRESS = new Set(['KeyM', 'Escape']);
 // не даём им прокручивать страницу и двигать ползунок debug-панели
 const PREVENT = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
@@ -18,11 +20,17 @@ export function bindKeyboard(): () => void {
     keyboard.axis = (right ? 1 : 0) - (left ? 1 : 0);
   };
   const onDown = (e: KeyboardEvent) => {
-    // клавиши на кнопке интерфейса (выбор темы) нажимают её, а не управляют игрой
-    if (e.target instanceof HTMLButtonElement) return;
+    // клавиши на кнопке, ползунке или списке интерфейса управляют им, а не игрой
+    const t = e.target;
+    if (
+      t instanceof HTMLButtonElement ||
+      t instanceof HTMLInputElement ||
+      t instanceof HTMLSelectElement
+    )
+      return;
     if (PREVENT.has(e.code)) e.preventDefault();
-    // M — звук, а не старт забега
-    if (!e.repeat && e.code !== 'KeyM') keyboard.press = true;
+    // M — звук, Esc — пауза и закрытие окон, а не старт забега
+    if (!e.repeat && !NOT_PRESS.has(e.code)) keyboard.press = true;
     if (FLIP.has(e.code) && !e.repeat) keyboard.flip = true;
     if (LEFT.has(e.code) || RIGHT.has(e.code)) {
       pressed.add(e.code);

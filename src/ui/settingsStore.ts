@@ -1,5 +1,9 @@
-// Настройки игрока в zustand: любое изменение сразу проверяется и сохраняется в spindle:settings.
+// Настройки игрока в zustand: любое изменение сразу проверяется, сохраняется в spindle:settings
+// и применяется к звуку, тачу, анимации и языку без перезагрузки.
 import { create } from 'zustand';
+import { audio } from '../audio';
+import { touchSettings } from '../input/touch';
+import { setReducedMotionForced } from '../platform/device';
 import { loadSettings, validateSettings, type Settings } from '../platform/settings';
 import { createStorage } from '../platform/storage';
 import { resolveLang, t, type Lang, type StringKey } from './strings';
@@ -8,17 +12,52 @@ const storage = createStorage();
 
 export interface SettingsStore {
   settings: Settings;
+  /** Открыто окно настроек: пока оно открыто, нажатия не запускают забег */
+  open: boolean;
   update(patch: Partial<Settings>): void;
+  setOpen(open: boolean): void;
 }
 
 export const useSettings = create<SettingsStore>()((set, get) => ({
   settings: loadSettings(storage),
+  open: false,
   update(patch) {
     const settings = validateSettings({ ...get().settings, ...patch });
     storage.saveSettings(settings);
     set({ settings });
   },
+  setOpen(open) {
+    set({ open });
+  },
 }));
+
+function apply(s: Settings): void {
+  audio.setVolume(s.volume);
+  audio.setMuted(s.muted);
+  touchSettings.sensitivity = s.touchSensitivity;
+  setReducedMotionForced(s.reducedMotion === 'on');
+  const root = document.documentElement;
+  root.lang = resolveLang(s.language, navigator.language);
+  root.toggleAttribute('data-reduced-motion', s.reducedMotion === 'on');
+}
+
+/** Применяет настройки сейчас и при каждом изменении, M переключает звук; возвращает отписку */
+export function bindSettings(): () => void {
+  apply(useSettings.getState().settings);
+  const unsubscribe = useSettings.subscribe((s, prev) => {
+    if (s.settings !== prev.settings) apply(s.settings);
+  });
+  const onKey = (e: KeyboardEvent) => {
+    if (e.code !== 'KeyM' || e.repeat || e.target instanceof HTMLInputElement) return;
+    const { settings, update } = useSettings.getState();
+    update({ muted: !settings.muted });
+  };
+  window.addEventListener('keydown', onKey);
+  return () => {
+    unsubscribe();
+    window.removeEventListener('keydown', onKey);
+  };
+}
 
 /** Язык интерфейса с учётом 'auto' */
 export function useLang(): Lang {

@@ -2,7 +2,8 @@
 // Пауза включается по Esc, P, кнопке, а также при уходе со вкладки и потере фокуса окна.
 import { useEffect } from 'react';
 import { useGame } from '../game/store';
-import { useT } from './settingsStore';
+import { SettingsButton } from './Settings';
+import { useSettings, useT } from './settingsStore';
 
 const PAUSE_KEYS = new Set(['Escape', 'KeyP']);
 
@@ -10,7 +11,8 @@ function usePauseTriggers(): void {
   useEffect(() => {
     const game = useGame.getState;
     const onKey = (e: KeyboardEvent) => {
-      if (!PAUSE_KEYS.has(e.code) || e.repeat) return;
+      // открытые настройки закрываются своим Esc, пауза при этом не меняется
+      if (!PAUSE_KEYS.has(e.code) || e.repeat || useSettings.getState().open) return;
       if (game().pause.mode === 'paused') game().resumeGame();
       else game().pauseGame();
     };
@@ -63,6 +65,7 @@ export function Pause() {
           <button type="button" className="btn btn-primary" autoFocus onClick={resumeGame}>
             {t('resume')}
           </button>
+          <SettingsButton variant="text" />
           <button type="button" className="btn" onClick={exitToMenu}>
             {t('exitToMenu')}
           </button>

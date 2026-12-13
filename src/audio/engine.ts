@@ -2,7 +2,6 @@
 // Ни одна ошибка звука не выходит наружу: без AudioContext движок — заглушка, остальное в try/catch.
 import { clamp } from '../game/math';
 import type { Feedback } from '../game/scoring';
-import { createStorage, type AudioPrefs } from '../platform/storage';
 import {
   COMPRESSOR_RATIO,
   COMPRESSOR_THRESHOLD,
@@ -68,7 +67,8 @@ export interface AudioEngine {
   update(speedRatio: number, angularVelocity: number): void;
   /** 0..1 с момента последней доли; 1 — музыки нет */
   getBeatPhase(): number;
-  toggleMute(): void;
+  /** Громкость и mute приходят из настроек игрока; сам движок их не хранит */
+  setMuted(muted: boolean): void;
   setVolume(volume: number): void;
   /** Пауза игры: громкость в 0 и suspend, как при mute */
   setPaused(paused: boolean): void;
@@ -101,7 +101,7 @@ export function createStubEngine(): AudioEngine {
     land: noop,
     update: noop,
     getBeatPhase: () => 1,
-    toggleMute: noop,
+    setMuted: noop,
     setVolume: noop,
     setPaused: noop,
     stop: noop,
@@ -123,13 +123,10 @@ function guard<A extends unknown[], R>(fn: (...a: A) => R, fallback: R): (...a: 
   };
 }
 
-export function createAudioEngine(
-  Ctx: ContextCtor | null = detectContext(),
-  storage = createStorage(),
-): AudioEngine {
+export function createAudioEngine(Ctx: ContextCtor | null = detectContext()): AudioEngine {
   if (!Ctx) return createStubEngine();
   const Context = Ctx;
-  const prefs: AudioPrefs = storage.loadAudio() ?? { volume: DEFAULT_VOLUME, muted: false };
+  const prefs = { volume: DEFAULT_VOLUME, muted: false };
   let failed = false;
   let paused = false;
   let active = 0;
@@ -249,20 +246,11 @@ export function createAudioEngine(
     }
   }, undefined);
 
-  const toggleMute = guard(() => {
-    prefs.muted = !prefs.muted;
-    storage.saveAudio(prefs);
-    apply();
-  }, undefined);
-
   return {
     bind() {
       if (typeof window === 'undefined') return noop;
       const onPointer = () => unlock();
-      const onKey = (e: KeyboardEvent) => {
-        unlock();
-        if (e.code === 'KeyM' && !e.repeat) toggleMute();
-      };
+      const onKey = () => unlock();
       const onVisibility = guard(apply, undefined);
       // capture: жест засчитывается, даже если кнопка остановила всплытие
       window.addEventListener('pointerdown', onPointer, true);
@@ -296,10 +284,12 @@ export function createAudioEngine(
       graph?.sfx.update(speedRatio, angularVelocity);
     }, undefined),
     getBeatPhase: guard(() => graph?.music.beatPhase() ?? 1, 1),
-    toggleMute,
+    setMuted: guard((muted: boolean) => {
+      prefs.muted = muted;
+      apply();
+    }, undefined),
     setVolume: guard((volume: number) => {
       prefs.volume = clamp(volume, 0, 1);
-      storage.saveAudio(prefs);
       apply();
     }, undefined),
     setPaused: guard((p: boolean) => {

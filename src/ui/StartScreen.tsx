@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useGame } from '../game/store';
 import { isTouchDevice } from '../platform/device';
 import { useT } from './settingsStore';
-import { ThemePicker } from './ThemePicker';
+import { SettingsButton } from './Settings';
 
 export function StartScreen() {
   const t = useT();
@@ -13,6 +13,7 @@ export function StartScreen() {
   if (status !== 'ready') return null;
   return (
     <div className="screen fade-in">
+      <SettingsButton variant="icon" />
       <h1 className="title">SPINDLE</h1>
       <p className="tagline">{t('tagline')}</p>
       {touch ? (
@@ -45,7 +46,6 @@ export function StartScreen() {
           {t('best')} <b>{best}</b>
         </p>
       )}
-      <ThemePicker />
     </div>
   );
 }

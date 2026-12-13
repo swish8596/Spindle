@@ -53,7 +53,7 @@ export function createStorage(backend: StorageBackend | null = defaultBackend())
         // тема не запомнится, но игра продолжится
       }
     },
-    /** Громкость и mute; null — ничего не сохранено или запись повреждена */
+    /** Громкость и mute из старого ключа spindle:audio, только для переноса в настройки; null — нет или повреждена */
     loadAudio(): AudioPrefs | null {
       try {
         const raw: unknown = JSON.parse(backend?.getItem(AUDIO_KEY) ?? 'null');
@@ -64,13 +64,6 @@ export function createStorage(backend: StorageBackend | null = defaultBackend())
         return { volume: Math.min(1, Math.max(0, volume)), muted };
       } catch {
         return null;
-      }
-    },
-    saveAudio(prefs: AudioPrefs): void {
-      try {
-        backend?.setItem(AUDIO_KEY, JSON.stringify(prefs));
-      } catch {
-        // настройки звука не запомнятся, но игра продолжится
       }
     },
     /** Настройки как есть после JSON.parse; null — нет записи или она не JSON. Проверяет validateSettings */

@@ -5,6 +5,9 @@ import { isFlipSwipe, touchAxis, touchRange } from './gestures';
 /** Состояние тача: flip взводится жестом, press — любым касанием или кликом; сбрасываются при чтении */
 export const touch = { axis: 0, flip: false, press: false };
 
+/** Множитель чувствительности из настроек игрока; меняется на лету */
+export const touchSettings = { sensitivity: TOUCH_SENSITIVITY };
+
 /** Подписывает элемент на Pointer Events; возвращает отписку */
 export function bindTouch(el: HTMLElement): () => void {
   let steerId: number | null = null;
@@ -35,10 +38,11 @@ export function bindTouch(el: HTMLElement): () => void {
   const onMove = (e: PointerEvent) => {
     if (e.pointerId !== steerId) return;
     // якорь тянется за пальцем, чтобы обратный поворот срабатывал сразу
-    const maxOffset = TOUCH_ANCHOR_RANGES * touchRange(window.innerWidth, TOUCH_SENSITIVITY);
+    const maxOffset =
+      TOUCH_ANCHOR_RANGES * touchRange(window.innerWidth, touchSettings.sensitivity);
     const offset = e.clientX - anchorX;
     if (Math.abs(offset) > maxOffset) anchorX = e.clientX - Math.sign(offset) * maxOffset;
-    touch.axis = touchAxis(anchorX, e.clientX, window.innerWidth, TOUCH_SENSITIVITY);
+    touch.axis = touchAxis(anchorX, e.clientX, window.innerWidth, touchSettings.sensitivity);
     if (!swiped && isFlipSwipe(e.clientX - downX, e.clientY - downY, e.timeStamp - downT)) {
       swiped = true;
       touch.flip = true;

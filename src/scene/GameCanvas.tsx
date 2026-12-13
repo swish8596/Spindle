@@ -1,6 +1,6 @@
 // Корневой Canvas react-three-fiber, подключение сцены и игрового цикла.
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { Fragment, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import type { Group } from 'three';
 import { audio } from '../audio';
 import { CAMERA_FOV, MAX_FRAME_DT } from '../game/constants';
@@ -23,7 +23,12 @@ import { speedRatio, type WorldState } from '../game/world';
 import { bindInput, readInput, readPress } from '../input';
 import { feedbackBus } from '../platform/bus';
 import { prefersReducedMotion } from '../platform/device';
-import { qualityFromSearch, settingsFor, type QualitySettings } from '../platform/quality';
+import {
+  qualityFromSearch,
+  settingsFor,
+  type QualityLevel,
+  type QualitySettings,
+} from '../platform/quality';
 import { createStorage } from '../platform/storage';
 import { CameraRig } from './CameraRig';
 import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
@@ -32,6 +37,7 @@ import { Mines } from './Mines';
 import { Particles } from './Particles';
 import { createPaletteController, type PaletteColors } from './paletteController';
 import { live } from '../ui/live';
+import { useSettings } from '../ui/settingsStore';
 import { useTheme } from '../ui/theme';
 import { ICE, THEMES } from './palettes';
 import { Snow } from './Snow';
@@ -89,8 +95,8 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
     // ввод читается каждый кадр, чтобы нажатие старта не превратилось в прыжок позже
     const input = readInput();
     const game = useGame.getState();
-    // кнопка «Ещё раз» работает как нажатие
-    const press = readPress() || game.command === 'restart';
+    // пока открыты настройки, нажатия не запускают забег; кнопка «Ещё раз» работает как нажатие
+    const press = (readPress() && !useSettings.getState().open) || game.command === 'restart';
     if (game.command) useGame.setState({ command: null });
     const s = sim.current;
     let r = run.current;
@@ -138,9 +144,11 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
 function Scene({
   debugEls,
   settings,
+  level,
 }: {
   debugEls: MutableRefObject<DebugEls> | null;
   settings: QualitySettings;
+  level: QualityLevel;
 }) {
   const { run, world, sim } = useSimulation();
 
@@ -188,29 +196,35 @@ function Scene({
     h.flip = flip;
     audio.update(speedRatio(r.world.speed), p.angularVelocity);
   });
+  // настройка читается здесь, чтобы смена перерисовала сцену; сам флаг уже выставлен в bindSettings
+  const reducedMotionSetting = useSettings((st) => st.settings.reducedMotion);
   // при reduced motion частиц вдвое меньше
   const particles = useMemo(
     () => (prefersReducedMotion() ? Math.floor(settings.particles / 2) : settings.particles),
-    [settings],
+    [settings, reducedMotionSetting],
   );
 
   return (
     <>
       {/* фон — тот же объект Color, что у материалов */}
       <primitive object={colors.bg} attach="background" />
-      <CameraRig world={world} />
-      <group ref={rotor}>
-        <Tunnel world={world} colors={colors} winter={winter} />
-        <SpeedLines world={world} colors={colors} count={settings.speedLines} />
-        <Rings world={world} colors={colors} winter={winter} />
-        <Mines world={world} colors={colors} winter={winter} />
-        <Trail world={world} colors={colors} />
-        <Player world={world} colors={colors} />
-        <Particles world={world} colors={colors} winter={winter} count={particles} />
-      </group>
-      <Snow world={world} winter={winter} count={settings.snow} />
-      <ZoneWave colors={colors} />
-      <Effects world={world} settings={settings} />
+      {/* смена качества или анимации пересоздаёт визуальные компоненты: пулы, материалы и эффекты
+          читают эти настройки при создании. Забег живёт в useSimulation выше и не сбрасывается */}
+      <Fragment key={`${level}:${reducedMotionSetting}`}>
+        <CameraRig world={world} />
+        <group ref={rotor}>
+          <Tunnel world={world} colors={colors} winter={winter} />
+          <SpeedLines world={world} colors={colors} count={settings.speedLines} />
+          <Rings world={world} colors={colors} winter={winter} />
+          <Mines world={world} colors={colors} winter={winter} />
+          <Trail world={world} colors={colors} />
+          <Player world={world} colors={colors} />
+          <Particles world={world} colors={colors} winter={winter} count={particles} />
+        </group>
+        <Snow world={world} winter={winter} count={settings.snow} />
+        <ZoneWave colors={colors} />
+        <Effects world={world} settings={settings} />
+      </Fragment>
       {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
     </>
   );
@@ -218,7 +232,12 @@ function Scene({
 
 export function GameCanvas() {
   const debug = useMemo(() => new URLSearchParams(window.location.search).has('debug'), []);
-  const settings = useMemo(() => settingsFor(qualityFromSearch(window.location.search)), []);
+  const qualitySetting = useSettings((s) => s.settings.quality);
+  const level = useMemo(
+    () => qualityFromSearch(window.location.search, qualitySetting),
+    [qualitySetting],
+  );
+  const settings = settingsFor(level);
   const debugEls = useRef<DebugEls>({ text: null, bot: null });
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => (container.current ? bindInput(container.current) : undefined), []);
@@ -242,7 +261,7 @@ export function GameCanvas() {
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ fov: CAMERA_FOV }}
       >
-        <Scene debugEls={debug ? debugEls : null} settings={settings} />
+        <Scene debugEls={debug ? debugEls : null} settings={settings} level={level} />
       </Canvas>
       {debug && <DebugPanel els={debugEls} />}
     </div>

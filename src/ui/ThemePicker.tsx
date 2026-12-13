@@ -1,5 +1,4 @@
-// Выбор темы оформления на временных экранах. Сцена сразу плавно перекрашивается.
-// TODO(этап 9): перенести в настройки финального интерфейса.
+// Выбор темы оформления в окне настроек. Сцена сразу плавно перекрашивается.
 import { THEMES } from '../scene/palettes';
 import { useTheme } from './theme';
 
@@ -10,13 +9,11 @@ export function ThemePicker() {
     <div
       role="group"
       aria-label="Тема оформления"
-      // оверлей прозрачен для касаний, а кнопкам они нужны
       style={{
         display: 'flex',
         gap: 8,
         flexWrap: 'wrap',
-        justifyContent: 'center',
-        pointerEvents: 'auto',
+        justifyContent: 'flex-start',
       }}
     >
       {THEMES.map((t, i) => (
@@ -24,11 +21,7 @@ export function ThemePicker() {
           key={t.id}
           type="button"
           aria-pressed={i === theme}
-          onClick={(e) => {
-            setTheme(i);
-            // после клика мышью фокус не нужен, иначе пробел нажмёт кнопку вместо старта
-            if (e.detail > 0) e.currentTarget.blur();
-          }}
+          onClick={() => setTheme(i)}
           style={{
             display: 'flex',
             alignItems: 'center',

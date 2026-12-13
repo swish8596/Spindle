@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_VOICES, VOICE_RESERVE } from '../src/audio/constants';
 import { createAudioEngine, voiceAllowed, type AudioEngine } from '../src/audio/engine';
-import { createStorage } from '../src/platform/storage';
 
 /** Вызывает все методы движка: ни один не должен бросить */
 const exercise = (e: AudioEngine) => {
@@ -17,7 +16,8 @@ const exercise = (e: AudioEngine) => {
   e.flip();
   e.land();
   e.update(0.5, 1);
-  e.toggleMute();
+  e.setMuted(true);
+  e.setMuted(false);
   e.setVolume(0.3);
   e.setPaused(true);
   e.setPaused(false);
@@ -43,7 +43,7 @@ describe('createAudioEngine', () => {
         throw new Error('NotAllowedError');
       }
     }
-    const e = createAudioEngine(Broken as unknown as new () => AudioContext, createStorage(null));
+    const e = createAudioEngine(Broken as unknown as new () => AudioContext);
     expect(() => exercise(e)).not.toThrow();
     expect(e.debug().state).toBe('failed');
     expect(e.getBeatPhase()).toBe(1);

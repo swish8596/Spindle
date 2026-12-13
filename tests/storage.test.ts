@@ -58,13 +58,24 @@ describe('createStorage', () => {
     expect(createStorage(backend).loadBest()).toBe(0);
   });
 
-  it('пишет и читает звук по ключу spindle:audio', () => {
+  it('читает старый звук по ключу spindle:audio', () => {
     const backend = memory();
     const s = createStorage(backend);
     expect(s.loadAudio()).toBeNull();
-    s.saveAudio({ volume: 0.5, muted: true });
-    expect(JSON.parse(backend.data.get('spindle:audio')!)).toEqual({ volume: 0.5, muted: true });
+    backend.data.set('spindle:audio', '{"volume":0.5,"muted":true}');
     expect(s.loadAudio()).toEqual({ volume: 0.5, muted: true });
+  });
+
+  it('пишет и читает настройки по ключу spindle:settings', () => {
+    const backend = memory();
+    const s = createStorage(backend);
+    expect(s.loadSettings()).toBeNull();
+    s.saveSettings({ volume: 0.5 });
+    expect(backend.data.get('spindle:settings')).toBe('{"volume":0.5}');
+    expect(s.loadSettings()).toEqual({ volume: 0.5 });
+    const t = createStorage(throwing);
+    expect(() => t.saveSettings({})).not.toThrow();
+    expect(t.loadSettings()).toBeNull();
   });
 
   it.each([
@@ -84,8 +95,6 @@ describe('createStorage', () => {
     const backend = memory();
     backend.data.set('spindle:audio', '{"volume":3,"muted":false}');
     expect(createStorage(backend).loadAudio()).toEqual({ volume: 1, muted: false });
-    const s = createStorage(throwing);
-    expect(() => s.saveAudio({ volume: 1, muted: false })).not.toThrow();
-    expect(s.loadAudio()).toBeNull();
+    expect(createStorage(throwing).loadAudio()).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
-// Уровни качества графики. Уровень берётся из ?quality=low|medium|high, по умолчанию high.
-// shortcut: без автоопределения по устройству, оно появится в этапе 10.
+// Уровни качества графики: из ?quality=low|medium|high или из настроек игрока.
+import type { QualitySetting } from './settings';
 
 export type QualityLevel = 'high' | 'medium' | 'low';
 
@@ -52,8 +52,12 @@ export function settingsFor(level: QualityLevel): QualitySettings {
   return SETTINGS[level];
 }
 
-/** Уровень из строки запроса вида '?quality=low'; неизвестное значение — high */
-export function qualityFromSearch(search: string): QualityLevel {
+/**
+ * Уровень качества: ?quality=low|medium|high в адресе важнее настройки игрока.
+ * shortcut: 'auto' пока означает high, автоопределение по устройству появится в этапе 10.
+ */
+export function qualityFromSearch(search: string, setting: QualitySetting = 'auto'): QualityLevel {
   const q = new URLSearchParams(search).get('quality');
-  return q === 'low' || q === 'medium' ? q : 'high';
+  if (q === 'low' || q === 'medium' || q === 'high') return q;
+  return setting === 'auto' ? 'high' : setting;
 }

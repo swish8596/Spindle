@@ -626,3 +626,128 @@ kbd.key-wide {
 .copy-msg:empty {
   display: none;
 }
+
+/* --- настройки --- */
+
+#ui input,
+#ui select,
+.modal-backdrop {
+  pointer-events: auto;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+  background: rgb(0 0 0 / 45%);
+}
+
+.modal {
+  width: min(460px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-head .panel-title {
+  margin: 0;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 2px solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.icon-btn:hover {
+  border-color: var(--accent);
+}
+
+.corner-btn {
+  position: absolute;
+  top: var(--pad-top);
+  right: var(--pad-right);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label,
+.field > span:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field output {
+  color: var(--accent);
+}
+
+.field-row {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.field input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--accent);
+}
+
+.field select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 2px solid color-mix(in srgb, var(--text) 35%, transparent);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.switch input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.danger-zone {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+}
+
+.danger-zone p {
+  margin: 0;
+}
+
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
