@@ -23,9 +23,11 @@ src/
     bot.ts            программный игрок с задержкой реакции (тест проходимости и ?debug)
     math.ts           clamp, lerp
     scoring.ts        очки: multiplier, applyRingPass, totalScore, тип Feedback
-    run.ts            состояние забега ready → running → dead: createRun, startRun, stepRun, canRestart, runScore; счётчики bestComboInRun, nearMisses, flipThroughs
+    run.ts            состояние забега ready → running → dead: createRun, startRun, stepRun, canRestart, runScore; счётчики bestComboInRun, nearMisses, flipThroughs; immortal только для ?bench
     pause.ts          пауза play → paused → resuming (отсчёт RESUME_COUNTDOWN) → play: pause, requestResume, stepPause, isSimActive
-    store.ts          zustand-стор интерфейса: status, score, combo, multiplier, best, newBest, pause и команды циклу (command: 'menu' | 'restart')
+    store.ts          zustand-стор интерфейса: status, score, combo, multiplier, best, newBest, pause, contextLost и команды циклу (command: 'menu' | 'restart')
+    camera.ts         fovForAspect: базовый FOV под соотношение сторон, в портрете шире (до CAMERA_PORTRAIT_FOV_MAX)
+    flash.ts          flashAllowed(lastTime, now): вспышки не чаще FLASH_MIN_INTERVAL
   scene/              3D-сцена на react-three-fiber (труба, камера, игрок, препятствия, эффекты, палитры)
     Player.tsx        веретено игрока внутри вращающейся группы
     Trail.tsx         след-лента игрока (кольцевой буфер сэмплов)
@@ -41,6 +43,9 @@ src/
     pool.ts           кольцевой пул индексов: acquire отдаёт самый старый слот, размер не растёт
     festive.ts        GLSL огоньков гирлянды (цвет, мерцание, круг) для туннеля и колец
     Snow.tsx          снегопад зимней темы: Points, один draw call
+    AutoQuality.tsx   автокачество: окна по AUTO_QUALITY_WINDOW с забега, nextQuality, колбэк понижения
+    Bench.tsx         ?bench: BenchProbe собирает FrameStats и renderer.info, BenchPanel показывает итог и копирует его
+    Debug.tsx         ?debug: FPS, draw calls, мир, звук, память GPU, коммиты React и слушатели, кнопка бота
   input/              ввод
     index.ts          bindInput(el) и readInput(): слияние клавиатуры и тача
     keyboard.ts       стрелки, A/D, прыжок на пробел, ArrowUp, W; M, Esc, Tab и модификаторы не считаются нажатием старта
@@ -68,13 +73,19 @@ src/
     Settings.tsx      окно настроек и SettingsButton
     theme.ts          zustand-стор выбранной темы, запоминается в localStorage (spindle:theme)
     ThemePicker.tsx   кнопки выбора темы в окне настроек
+    ContextLost.tsx   сообщение при потере WebGL-контекста и экран NoWebGL, если WebGL 2 нет
+    ErrorBoundary.tsx глобальный перехват ошибок React: экран «Что-то пошло не так» и перезапуск
   platform/           localStorage, качество графики, определение устройства
-    quality.ts        уровни high | medium | low: qualityFromSearch(search, setting) — ?quality важнее настройки, auto пока = high; settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines
-    device.ts         prefersReducedMotion (система или настройка игрока), isTouchDevice
+    quality.ts        уровни high | medium | low: explicitQuality(search, setting) — ?quality важнее настройки, null — авто; initialQuality(device), nextQuality(current, sample) — только вниз; settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines, snow
+    perf.ts           FrameStats: кольцевой буфер длительностей кадров, p50, p5Fps, avgFps, droppedRatio без аллокаций
+    bench.ts          ?bench: константы замера, счётчики коммитов React и слушателей (?bench и ?debug), heapMb
+    mobile.ts         bindMobile: Wake Lock на время забега, вибрация vibrationFor на near-miss и удар
+    device.ts         prefersReducedMotion (система или настройка игрока), isTouchDevice, hasWebGL2, deviceInfo
     settings.ts       Settings { volume, muted, quality, reducedMotion, touchSensitivity, language }, validateSettings никогда не бросает, loadSettings переносит старый spindle:audio
     storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadSettings/saveSettings по spindle:settings, loadAudio только для переноса старого spindle:audio, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
 tests/                тесты vitest
+docs/perf-log.md      журнал замеров: дата, окружение, FPS p50 и p5, draw calls, треугольники, память до и после
 ```
 
 ## Правила
@@ -83,7 +94,8 @@ tests/                тесты vitest
 - Комментарии в коде на русском, идентификаторы и названия файлов на английском.
 - Все числа баланса только в `src/game/constants.ts`, никаких магических чисел в компонентах.
 - Каждая новая функция логики покрывается тестами в `tests/`.
-- В `useFrame` и игровом цикле не создавать новые объекты и векторы: переиспользовать их, для повторяющихся объектов применять InstancedMesh и пулы.
+- В `useFrame` нет `new`, объектов и массивов-литералов: переиспользовать заготовки, для повторяющихся объектов InstancedMesh и пулы. Чистая логика `src/game/` иммутабельна и создаёт мелкие объекты в шаге; это измерено (perf-log) и не переделывается без замера, который покажет просадку.
+- Производительность: сначала замер (`?bench` на production-сборке), потом оптимизация, потом повторный замер; каждый пункт записывается в docs/perf-log.md (что нашёл, что изменил, результат). Оптимизировать только то, что видно в замерах.
 - Не добавлять внешние ассеты (модели, текстуры, аудиофайлы, шрифты с CDN) и новые зависимости без согласия владельца.
 - Углы и координаты: ось трубы — Z, камера смотрит к -Z, игровое «z впереди» — это Three-координата -z. Угол 0 — дно трубы (0, -R), положительный угол — вправо по взгляду камеры; точка на стенке `wallPosition(a, R)` = (R·sin a, -R·cos a). Игрок всегда внизу экрана: вращается мир (группа трубы и препятствий, rotation.z = -player.angle), а не камера и не игрок.
 - Состояние мира живёт в ref и обновляется в `useFrame`, оно не должно вызывать перерисовку React. Сцена без постобработки — не больше 5 draw calls (без частиц и волн), всего на high — не больше 25 (сейчас 17–20). Счётчик в ?debug суммирует все проходы кадра.
@@ -96,10 +108,13 @@ tests/                тесты vitest
 - Интерфейс: только DOM и CSS из `src/ui/ui.css`, без UI-библиотек и внешних шрифтов, шрифт ui-monospace, цифры tabular-nums. Корень `#ui` с pointer-events: none, события получают только кнопки, поля и панели; игровое управление интерфейс не перекрывает. Отступы через env(safe-area-inset-*), размеры шрифтов через clamp(), раскладка от 320 px. Все тексты через `t()` из strings.ts, у ru и en одинаковые ключи. Числа интерфейса — в `src/ui/constants.ts`.
 - DOM-обновления: часто меняющиеся значения (дистанция, счёт в HUD, кольцо перезарядки, набор счёта) пишутся через textContent и style.setProperty в requestAnimationFrame из `live.run`, а не через setState; пишется только изменившееся. Всплывающие тексты — пул из POPUP_POOL элементов, анимация перезапускается сменой класса. Цвета палитры попадают в CSS через колбэк PaletteController только во время перехода.
 - Пауза: машина в `game/pause.ts`, состояние в сторе. Пока `isSimActive` ложно, мир не шагает, а прочитанный ввод выбрасывается; во время отсчёта звук молчит (`audio.setPaused`). Интерфейс управляет циклом только через стор: pauseGame, resumeGame, exitToMenu, restart.
-- Настройки: единственный источник — `useSettings`, каждое изменение проходит validateSettings, сохраняется в spindle:settings и применяется без перезагрузки через bindSettings. Смена качества или анимации пересоздаёт визуальные компоненты сцены по key, забег в useSimulation не сбрасывается. Пока окно настроек открыто, нажатия не запускают забег.
+- Настройки: единственный источник — `useSettings`, каждое изменение проходит validateSettings, сохраняется в spindle:settings и применяется без перезагрузки через bindSettings. Смена анимации пересоздаёт визуальные компоненты сцены по key, смена качества — нет (см. «Качество»); забег в useSimulation не сбрасывается. Пока окно настроек открыто, нажатия не запускают забег.
 - Доступность: модальные окна через useDialog (role=dialog, aria-modal, фокус внутрь и обратно, Tab не выходит, Esc закрывает), видимое кольцо :focus-visible, aria-label у иконок. aria-live область обновляется не чаще LIVE_REGION_INTERVAL_MS. Метка `data-reduced-motion` на `<html>` (система или настройка) оставляет в интерфейсе только плавное появление и исчезание. Состояния не передаются только цветом. Контраст текста, подписей, accent и danger к панели во всех палитрах не ниже 4.5 (tests/uiContrast.test.ts читает ui.css).
-- Качество: всё, что зависит от мощности (dpr, постобработка, размер пулов), читается из `settingsFor`, а не из констант.
-- Безопасность для глаз: никаких полноэкранных вспышек ярче 25% и чаще 3 раз в секунду. При prefers-reduced-motion нет тряски, всплесков FOV, хроматической аберрации и волн зон, скоростные линии стоят и тусклы, частиц вдвое меньше.
+- Качество: всё, что зависит от мощности (dpr, постобработка, размер пулов), читается из `settingsFor`, а не из констант. Явный выбор в настройках или `?quality=` главнее автоматики. Авто стартует с `initialQuality` (low при ≤ 4 ядрах, ≤ 4 ГБ или тач-экране уже 480 px) и за сессию только падает: `nextQuality` понижает на уровень, если за окно 3 с p5 FPS < 40 или просевших кадров > 15%, не чаще раза в 4 с, первые 2 с после старта и паузы не оцениваются. Смена уровня не пересоздаёт сцену: dpr меняет react-three-fiber, пулы пересобираются по count, EffectComposer — по флагам; `ComposerDisposer` освобождает буферы composer и материалы снятых проходов.
+- Режимы: `?bench` — бессмертный забег с ботом на BENCH_SEED, 60 с замера после 2 с разогрева, без оверлеев; `?debug` — панель с FPS, draw calls, памятью GPU, коммитами React и слушателями.
+- Мобильные: viewport-fit=cover и user-scalable=no, theme-color следует за bg палитры, без резинки, выделения и контекстного меню; зоны касания не меньше 44 px. Потеря WebGL-контекста ставит паузу с сообщением (продолжить нельзя), восстановление запускает отсчёт; без WebGL 2 — экран NoWebGL. Wake Lock держится, пока status = running, и берётся заново при возврате на вкладку. Вибрация 10 мс на near-miss и 40 мс на удар, при reduced motion выключена.
+- Надёжность: каждый ресурс (геометрия, материал, текстура, рендер-таргет, слушатель, таймер) освобождается в cleanup; проверка — 10 забегов подряд в ?debug, geometries, textures и слушатели не растут. Ошибки React ловит ErrorBoundary.
+- Безопасность для глаз: никаких полноэкранных вспышек ярче 25% и чаще 3 раз в секунду. Вспышка near-miss не чаще `flashAllowed` (раз в 0.25 с), несколько near-miss в кадре дают одну. При prefers-reduced-motion нет тряски, всплесков FOV, хроматической аберрации и волн зон, скоростные линии стоят и тусклы, частиц вдвое меньше.
 - Туннель берёт uBeat = (1 − audio.getBeatPhase())³ · BEAT_PULSE каждый кадр; без музыки фаза 1, uBeat 0.
 - Звук: только Web Audio, никаких аудиофайлов. AudioContext создаётся только в обработчике жеста (keydown/pointerdown на window, capture), музыка стартует на startRun. Цепочка: musicBus и sfxBus → master → DynamicsCompressor → destination. Сцена подписывает `audio.feedback(f, combo)` на feedbackBus (feedback рассылается после записи run.current, чтобы combo был свежим), а прыжок и приземление звук замечает сам по смене `player.flip`. `audio.update(speedRatio, angularVelocity)` в кадре меняет параметры только через setTargetAtTime и не создаёт нод; новые ноды появляются лишь на события и в планировщике долей (setInterval, lookahead). Каждый звук — голос `core.voice` с fade FADE на входе и выходе, по onended все его ноды отключаются; голосов не больше MAX_VOICES, low-приоритет пропускается раньше. Пока контекст не running (mute, скрытая вкладка), голоса не создаются. Любая ошибка звука глушится: без AudioContext движок — заглушка с теми же методами.
 - После каждой задачи запускать lint, typecheck, test, build и чинить всё, что упало.
@@ -128,5 +143,5 @@ npm run typecheck   # tsc --noEmit
 - [x] 7. Визуал
 - [x] 8. Звук
 - [x] 9. Интерфейс
-- [ ] 10. Мобильные и оптимизация
+- [x] 10. Мобильные и оптимизация
 - [ ] 11. Баланс и деплой
