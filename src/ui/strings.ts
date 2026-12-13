@@ -1,0 +1,123 @@
+// Тексты интерфейса на русском и английском. Без зависимостей от React, чтобы тестировать в node.
+
+export type Lang = 'ru' | 'en';
+
+const ru = {
+  tagline: 'Беги внутри трубы. Не касайся стен.',
+  pressToStart: 'Нажми любую клавишу или коснись экрана',
+  controlsRotate: 'вращение',
+  controlsJump: 'прыжок через центр',
+  controlsDrag: 'веди пальцем — вращение',
+  controlsSwipe: 'свайп вверх или второй палец — прыжок',
+  best: 'Рекорд',
+  score: 'Счёт',
+  distance: 'Дистанция',
+  settings: 'Настройки',
+  pause: 'Пауза',
+  resume: 'Продолжить',
+  exitToMenu: 'Выйти в меню',
+  jumpReady: 'Прыжок готов',
+  nearMiss: 'NEAR MISS',
+  flip: 'FLIP',
+  comboLost: 'COMBO LOST',
+  zoneBanner: 'ЗОНА {n} · {name}',
+  newBest: 'NEW BEST',
+  maxCombo: 'Макс. комбо',
+  nearMisses: 'Near miss',
+  flipThroughs: 'Flip-through',
+  zoneReached: 'Зона',
+  restartHint: 'R, пробел или тап — заново',
+  playAgain: 'Ещё раз',
+  copyResult: 'Скопировать результат',
+  copied: 'Скопировано',
+  copyFailed: 'Не удалось скопировать: браузер не дал доступ к буферу обмена',
+  volume: 'Громкость',
+  sound: 'Звук',
+  on: 'Вкл',
+  off: 'Выкл',
+  quality: 'Качество графики',
+  qualityAuto: 'Авто',
+  qualityHigh: 'Высокое',
+  qualityMedium: 'Среднее',
+  qualityLow: 'Низкое',
+  reducedMotion: 'Меньше анимации',
+  reducedMotionAuto: 'Как в системе',
+  touchSensitivity: 'Чувствительность касаний',
+  language: 'Язык',
+  languageAuto: 'Как в системе',
+  theme: 'Тема оформления',
+  resetBest: 'Сбросить рекорд',
+  resetBestConfirm: 'Точно сбросить рекорд? Это нельзя отменить.',
+  confirm: 'Да, сбросить',
+  cancel: 'Отмена',
+  close: 'Закрыть',
+  shareText: 'SPINDLE: {score} очков, {distance} м, зона {zone}, комбо ×{combo}',
+};
+
+export type StringKey = keyof typeof ru;
+
+const en: Record<StringKey, string> = {
+  tagline: 'Run inside the tube. Don’t touch the walls.',
+  pressToStart: 'Press any key or tap the screen',
+  controlsRotate: 'rotate',
+  controlsJump: 'jump through the centre',
+  controlsDrag: 'drag to rotate',
+  controlsSwipe: 'swipe up or second finger to jump',
+  best: 'Best',
+  score: 'Score',
+  distance: 'Distance',
+  settings: 'Settings',
+  pause: 'Pause',
+  resume: 'Resume',
+  exitToMenu: 'Exit to menu',
+  jumpReady: 'Jump ready',
+  nearMiss: 'NEAR MISS',
+  flip: 'FLIP',
+  comboLost: 'COMBO LOST',
+  zoneBanner: 'ZONE {n} · {name}',
+  newBest: 'NEW BEST',
+  maxCombo: 'Max combo',
+  nearMisses: 'Near misses',
+  flipThroughs: 'Flip-throughs',
+  zoneReached: 'Zone',
+  restartHint: 'R, space or tap to restart',
+  playAgain: 'Play again',
+  copyResult: 'Copy result',
+  copied: 'Copied',
+  copyFailed: 'Could not copy: the browser denied clipboard access',
+  volume: 'Volume',
+  sound: 'Sound',
+  on: 'On',
+  off: 'Off',
+  quality: 'Graphics quality',
+  qualityAuto: 'Auto',
+  qualityHigh: 'High',
+  qualityMedium: 'Medium',
+  qualityLow: 'Low',
+  reducedMotion: 'Reduced motion',
+  reducedMotionAuto: 'System default',
+  touchSensitivity: 'Touch sensitivity',
+  language: 'Language',
+  languageAuto: 'System default',
+  theme: 'Theme',
+  resetBest: 'Reset best score',
+  resetBestConfirm: 'Reset your best score? This cannot be undone.',
+  confirm: 'Yes, reset',
+  cancel: 'Cancel',
+  close: 'Close',
+  shareText: 'SPINDLE: {score} points, {distance} m, zone {zone}, combo ×{combo}',
+};
+
+export const STRINGS: Record<Lang, Record<StringKey, string>> = { ru, en };
+
+/** Язык из настройки; 'auto' — по navigator.language: ru для ru*, иначе en */
+export function resolveLang(setting: 'auto' | Lang, navigatorLanguage: string): Lang {
+  if (setting !== 'auto') return setting;
+  return navigatorLanguage.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+}
+
+/** Текст по ключу; {name} в строке заменяется значением из vars */
+export function t(key: StringKey, lang: Lang, vars?: Record<string, string | number>): string {
+  const s = STRINGS[lang][key];
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(vars[k] ?? m)) : s;
+}

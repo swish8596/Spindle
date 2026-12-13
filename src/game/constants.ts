@@ -144,6 +144,10 @@ export const TOUCH_RANGE_FRACTION = 0.12;
 /** Чувствительность тача по умолчанию */
 export const TOUCH_SENSITIVITY = 1;
 
+/** Границы множителя чувствительности тача в настройках */
+export const TOUCH_SENSITIVITY_MIN = 0.5;
+export const TOUCH_SENSITIVITY_MAX = 2;
+
 /** Через сколько диапазонов якорь начинает следовать за пальцем */
 export const TOUCH_ANCHOR_RANGES = 2;
 

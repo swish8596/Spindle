@@ -1,4 +1,4 @@
-// Рекорд, выбранная тема и настройки звука в localStorage. В приватном режиме браузера доступ к хранилищу бросает исключения,
+// Рекорд, тема, настройки и звук в localStorage. В приватном режиме браузера доступ к хранилищу бросает исключения,
 // поэтому каждое обращение обёрнуто, а ошибки молча дают пустое хранилище.
 
 export type StorageBackend = Pick<Storage, 'getItem' | 'setItem'>;
@@ -6,6 +6,7 @@ export type StorageBackend = Pick<Storage, 'getItem' | 'setItem'>;
 const BEST_KEY = 'spindle:best';
 const THEME_KEY = 'spindle:theme';
 const AUDIO_KEY = 'spindle:audio';
+const SETTINGS_KEY = 'spindle:settings';
 
 export interface AudioPrefs {
   volume: number;
@@ -70,6 +71,21 @@ export function createStorage(backend: StorageBackend | null = defaultBackend())
         backend?.setItem(AUDIO_KEY, JSON.stringify(prefs));
       } catch {
         // настройки звука не запомнятся, но игра продолжится
+      }
+    },
+    /** Настройки как есть после JSON.parse; null — нет записи или она не JSON. Проверяет validateSettings */
+    loadSettings(): unknown {
+      try {
+        return JSON.parse(backend?.getItem(SETTINGS_KEY) ?? 'null');
+      } catch {
+        return null;
+      }
+    },
+    saveSettings(settings: object): void {
+      try {
+        backend?.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      } catch {
+        // настройки не запомнятся, но игра продолжится
       }
     },
   };
