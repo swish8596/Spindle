@@ -26,6 +26,8 @@ import {
   RING_BULBS,
   RING_DEPTH,
   RING_GAP_EDGE,
+  RING_GAP_EDGE_MAX,
+  RING_GAP_EDGE_PER_DEPTH,
   RING_OUTER_OVERLAP,
   RING_RIM_WIDTH,
   RING_SEGMENTS,
@@ -74,6 +76,8 @@ const fragmentShader = /* glsl */ `
   uniform float uInnerRadius;
   uniform float uRimWidth;
   uniform float uGapEdge;
+  uniform float uGapEdgePerDepth;
+  uniform float uGapEdgeMax;
   uniform float uFogNear;
   uniform float uFogFar;
   uniform float uWinter;
@@ -113,7 +117,9 @@ const fragmentShader = /* glsl */ `
     // штрихи у краёв проёма бегут по углу в сторону вращения
     float dash = step(0.5, fract(a / (2.0 * PI) * uDashCount - uTime * uDashSpeed * sign(vSpin)));
     col = mix(col, uGate, gate * dash * (1.0 - smoothstep(0.0, uDashBand, beyond)));
-    col = mix(col, uAccent, 1.0 - smoothstep(0.0, uGapEdge, beyond));
+    // ширина края в радианах растёт с расстоянием, чтобы на экране он не становился тоньше
+    float gapEdge = clamp(uGapEdgePerDepth * vDepth, uGapEdge, uGapEdgeMax);
+    col = mix(col, uAccent, 1.0 - smoothstep(0.0, gapEdge, beyond));
 
     if (uWinter > 0.0) {
       // гирлянда по внутреннему краю; цвета свои у каждого кольца (по центру проёма)
@@ -178,6 +184,8 @@ export function Rings({
         uInnerRadius: { value: INNER_RADIUS },
         uRimWidth: { value: RING_RIM_WIDTH },
         uGapEdge: { value: RING_GAP_EDGE },
+        uGapEdgePerDepth: { value: RING_GAP_EDGE_PER_DEPTH },
+        uGapEdgeMax: { value: RING_GAP_EDGE_MAX },
         uFogNear: { value: TUNNEL_FOG_NEAR },
         uFogFar: { value: TUNNEL_FOG_FAR },
         uWinter: winter,

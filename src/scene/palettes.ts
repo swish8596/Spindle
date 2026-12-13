@@ -20,7 +20,7 @@ export const ICE: Palette = {
   bg: '#05070d',
   wall: '#1b2a41',
   accent: '#7fd1ff',
-  danger: '#ff4d6d',
+  danger: '#ff5170',
   gate: '#ffd166',
 };
 
@@ -67,13 +67,13 @@ export const THEMES: readonly Theme[] = [
     winter: true,
     zones: [
       // снежная ночь
-      { bg: '#060b18', wall: '#1d3357', accent: '#bcd9ff', danger: '#ff3b4f', gate: '#ffd34d' },
+      { bg: '#060b18', wall: '#1d3357', accent: '#bcd9ff', danger: '#ff6a79', gate: '#ffd34d' },
       // ёлка с золотой гирляндой
-      { bg: '#03110a', wall: '#12432a', accent: '#ffd34d', danger: '#ff2e4d', gate: '#9ff3ff' },
+      { bg: '#03110a', wall: '#0e3320', accent: '#ffd34d', danger: '#ff5871', gate: '#9ff3ff' },
       // тёплые огни в сумерках
       { bg: '#0b0614', wall: '#2c1a46', accent: '#ffe8a3', danger: '#ff3d6e', gate: '#7cffb2' },
       // северное сияние
-      { bg: '#02090d', wall: '#0c3a44', accent: '#7dffcf', danger: '#ff4f6a', gate: '#d3b5ff' },
+      { bg: '#02090d', wall: '#0c3a44', accent: '#7dffcf', danger: '#ff6d83', gate: '#d3b5ff' },
     ],
   },
   {
@@ -81,8 +81,8 @@ export const THEMES: readonly Theme[] = [
     name: 'Синтвейв',
     zones: [
       { bg: '#0d0221', wall: '#261447', accent: '#2de2e6', danger: '#ff3864', gate: '#f9c80e' },
-      { bg: '#140318', wall: '#42104f', accent: '#f9c80e', danger: '#ff2079', gate: '#2de2e6' },
-      { bg: '#03061a', wall: '#13236b', accent: '#ff6ad5', danger: '#ff3d3d', gate: '#f9c80e' },
+      { bg: '#140318', wall: '#42104f', accent: '#f9c80e', danger: '#ff448e', gate: '#2de2e6' },
+      { bg: '#03061a', wall: '#13236b', accent: '#ff6ad5', danger: '#ff5858', gate: '#f9c80e' },
       { bg: '#0b0012', wall: '#33094a', accent: '#9d7bff', danger: '#ff3864', gate: '#2de2e6' },
     ],
   },

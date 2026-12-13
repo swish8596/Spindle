@@ -57,4 +57,11 @@ describe('palettes', () => {
       expect(contrastRatio(p.danger, p.bg)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it.each(THEMES.flatMap((t) => t.zones.map((p, i) => [`${t.id} ${ZONE_NAMES[i]}`, p] as const)))(
+    '%s: мины (danger) контрастны стене (≥ 4.5): в середине трубы мина видна на фоне стен',
+    (_, p) => {
+      expect(contrastRatio(p.danger, p.wall)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });
