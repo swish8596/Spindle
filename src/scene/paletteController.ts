@@ -25,8 +25,14 @@ export interface PaletteController {
   update(theme: number, zone: number, dt: number): void;
 }
 
-/** theme — стартовая тема: её первая зона ставится сразу, без перехода */
-export function createPaletteController(theme = DEFAULT_THEME): PaletteController {
+/**
+ * theme — стартовая тема: её первая зона ставится сразу, без перехода.
+ * onChange вызывается при создании и в каждом кадре перехода, но не в покое (CSS-переменные интерфейса).
+ */
+export function createPaletteController(
+  theme = DEFAULT_THEME,
+  onChange?: (colors: PaletteColors) => void,
+): PaletteController {
   // все Color создаются здесь один раз
   const targets = THEMES.map((th) => th.zones.map(toColors));
   const first = THEMES[theme]!.zones[0]!;
@@ -38,6 +44,7 @@ export function createPaletteController(theme = DEFAULT_THEME): PaletteControlle
   let targetTheme = theme;
   let targetZone = 0;
   let t = 1;
+  onChange?.(colors);
 
   return {
     colors,
@@ -57,6 +64,7 @@ export function createPaletteController(theme = DEFAULT_THEME): PaletteControlle
       const to = targets[targetTheme]![targetZone]!;
       for (const k of PALETTE_KEYS) colors[k].lerpColors(from[k], to[k], s);
       winter.value = fromWinter + (winterOf(targetTheme) - fromWinter) * s;
+      onChange?.(colors);
     },
   };
 }

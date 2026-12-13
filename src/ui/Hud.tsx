@@ -1,23 +1,91 @@
-// Временный HUD: счёт, комбо и множитель.
-// TODO(этап 9): заменить финальным интерфейсом.
+// HUD во время бега. Дистанция, счёт и кольцо перезарядки прыжка меняются каждый кадр,
+// поэтому пишутся в DOM напрямую из requestAnimationFrame; combo и рекорд берутся из стора.
+import { useEffect, useRef } from 'react';
+import { COMBO_MAX, FLIP_COOLDOWN } from '../game/constants';
+import { canFlip } from '../game/player';
+import { runScore } from '../game/run';
 import { useGame } from '../game/store';
-import { ICE } from '../scene/palettes';
-import { overlay } from './overlay';
+import { live } from './live';
+import { useT } from './settingsStore';
+
+const DOTS = Array.from({ length: COMBO_MAX }, (_, i) => i);
 
 export function Hud() {
+  const t = useT();
   const status = useGame((s) => s.status);
-  const score = useGame((s) => s.score);
   const combo = useGame((s) => s.combo);
   const multiplier = useGame((s) => s.multiplier);
-  if (status !== 'running') return null;
+  const best = useGame((s) => s.best);
+  const distanceEl = useRef<HTMLSpanElement>(null);
+  const scoreEl = useRef<HTMLSpanElement>(null);
+  const ringEl = useRef<HTMLDivElement>(null);
+  const running = status === 'running';
+
+  useEffect(() => {
+    if (!running) return;
+    let id = 0;
+    let distance = -1;
+    let score = -1;
+    let progress = -1;
+    let ready: boolean | null = null;
+    const frame = () => {
+      id = requestAnimationFrame(frame);
+      const r = live.run;
+      if (!r) return;
+      // пишем в DOM только изменившееся
+      const d = Math.floor(r.world.distance);
+      if (d !== distance && distanceEl.current)
+        distanceEl.current.textContent = String((distance = d));
+      const s = Math.floor(runScore(r));
+      if (s !== score && scoreEl.current) scoreEl.current.textContent = String((score = s));
+      const p = r.world.player;
+      const now = p.flip ? 0 : Math.round((1 - p.flipCooldown / FLIP_COOLDOWN) * 100) / 100;
+      const ring = ringEl.current;
+      if (!ring) return;
+      if (now !== progress) ring.style.setProperty('--p', String((progress = now)));
+      const can = canFlip(p);
+      if (can !== ready) ring.classList.toggle('ready', (ready = can));
+    };
+    id = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(id);
+  }, [running]);
+
+  if (!running) return null;
   return (
-    <div style={{ ...overlay, justifyContent: 'flex-start', paddingTop: 16 }}>
-      <div style={{ fontSize: 32, fontWeight: 700 }}>{score}</div>
-      {combo > 0 && (
-        <div style={{ color: ICE.accent }}>
-          комбо {combo} · ×{multiplier}
+    <div className="hud">
+      <div className="hud-left">
+        <div className="hud-stat">
+          <span className="hud-label">{t('distance')}</span>
+          <span>
+            <span ref={distanceEl}>0</span> {t('meters')}
+          </span>
         </div>
-      )}
+        <div className="hud-stat hud-score">
+          <span className="hud-label">{t('score')}</span>
+          <span ref={scoreEl}>0</span>
+        </div>
+      </div>
+      <div className="hud-center">
+        <div className="hud-mult" data-active={combo > 0}>
+          ×{multiplier.toFixed(2).replace(/\.?0+$/, '')}
+        </div>
+        <div
+          className="combo-dots"
+          role="img"
+          aria-label={t('combo', { n: combo, max: COMBO_MAX })}
+        >
+          {DOTS.map((i) => (
+            <span key={i} className={i < combo ? 'dot on' : 'dot'} />
+          ))}
+        </div>
+      </div>
+      <div className="hud-right hud-stat">
+        <span className="hud-label">{t('best')}</span>
+        <span>{best}</span>
+      </div>
+      <div ref={ringEl} className="jump-ring" title={t('jumpReady')}>
+        <span aria-hidden="true">↑</span>
+      </div>
     </div>
   );
 }

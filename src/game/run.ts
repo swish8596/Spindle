@@ -13,6 +13,9 @@ export interface RunState {
   bonus: number;
   combo: number;
   bestComboInRun: number;
+  /** Число near-miss и flip-through за забег, для статистики */
+  nearMisses: number;
+  flipThroughs: number;
   /** Оставшийся стоп-кадр после удара (с) */
   hitStop: number;
   /** Сколько прошло с момента смерти (с) */
@@ -33,6 +36,8 @@ export function createRun(seed: number): RunState {
     bonus: 0,
     combo: 0,
     bestComboInRun: 0,
+    nearMisses: 0,
+    flipThroughs: 0,
     hitStop: 0,
     deadFor: 0,
     zoneIndex: 0,
@@ -75,17 +80,30 @@ export function stepRun(
   }
 
   let score = { bonus: run.bonus, combo: run.combo };
-  let bestComboInRun = run.bestComboInRun;
+  let { bestComboInRun, nearMisses, flipThroughs } = run;
   const feedback: Feedback[] = [];
   for (const e of events) {
     if (e.kind !== 'ring') continue;
     const r = applyRingPass(score, e.margin, e.airborne);
     score = r.state;
     bestComboInRun = Math.max(bestComboInRun, score.combo);
+    if (r.feedback === 'near-miss') nearMisses++;
+    else if (r.feedback === 'flip-through') flipThroughs++;
     feedback.push(r.feedback);
   }
   const zone = zoneAt(world.distance);
   if (zone.index !== run.zoneIndex)
     feedback.push({ kind: 'zone', index: zone.index, name: zone.name });
-  return { run: { ...run, world, ...score, bestComboInRun, zoneIndex: zone.index }, feedback };
+  return {
+    run: {
+      ...run,
+      world,
+      ...score,
+      bestComboInRun,
+      nearMisses,
+      flipThroughs,
+      zoneIndex: zone.index,
+    },
+    feedback,
+  };
 }

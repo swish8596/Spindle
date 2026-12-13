@@ -30,7 +30,8 @@ import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
 import { Effects } from './Effects';
 import { Mines } from './Mines';
 import { Particles } from './Particles';
-import { createPaletteController } from './paletteController';
+import { createPaletteController, type PaletteColors } from './paletteController';
+import { live } from '../ui/live';
 import { useTheme } from '../ui/theme';
 import { ICE, THEMES } from './palettes';
 import { Snow } from './Snow';
@@ -51,6 +52,15 @@ export interface SimState {
 export type SimRef = MutableRefObject<SimState>;
 
 const storage = createStorage();
+
+/** Цвета палитры в CSS-переменные интерфейса; вызывается только во время перехода палитры */
+function setCssColors(colors: PaletteColors): void {
+  const style = document.documentElement.style;
+  style.setProperty('--accent', '#' + colors.accent.getHexString());
+  style.setProperty('--danger', '#' + colors.danger.getHexString());
+  style.setProperty('--bg', '#' + colors.bg.getHexString());
+}
+
 const NO_FEEDBACK: readonly Feedback[] = [];
 
 /**
@@ -78,15 +88,16 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
     const dt = Math.min(delta, MAX_FRAME_DT);
     // ввод читается каждый кадр, чтобы нажатие старта не превратилось в прыжок позже
     const input = readInput();
-    const press = readPress();
-    const s = sim.current;
     const game = useGame.getState();
+    // кнопка «Ещё раз» работает как нажатие
+    const press = readPress() || game.command === 'restart';
+    if (game.command) useGame.setState({ command: null });
+    const s = sim.current;
     let r = run.current;
     let feedback = NO_FEEDBACK;
     if (game.command === 'menu') {
       r = createRun(Date.now());
       flipBuffer.current = 0;
-      useGame.setState({ command: null });
     } else if (!isSimActive(game.pause)) {
       // пауза и отсчёт: мир стоит, прочитанный выше ввод выбрасывается
       if (game.pause.mode === 'resuming') useGame.setState({ pause: stepPause(game.pause, dt) });
@@ -111,6 +122,7 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
     }
     run.current = r;
     world.current = r.world;
+    live.run = r;
     // после записи run: подписчики (нота near-miss) читают уже обновлённый combo
     for (const f of feedback) feedbackBus.emit(f);
 
@@ -134,7 +146,10 @@ function Scene({
 
   // мир вращается вокруг игрока, чтобы тот всегда был внизу экрана
   const rotor = useRef<Group>(null);
-  const palette = useMemo(() => createPaletteController(useTheme.getState().theme), []);
+  const palette = useMemo(
+    () => createPaletteController(useTheme.getState().theme, setCssColors),
+    [],
+  );
   useFrame((_, delta) => {
     if (rotor.current) rotor.current.rotation.z = -world.current.player.angle;
     // zoneIndex забега, а не только событие 'zone': при рестарте события нет, а цвет должен вернуться

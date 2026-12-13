@@ -1,18 +1,50 @@
-// Временный стартовый экран: название и подсказка управления.
-// TODO(этап 9): заменить финальным интерфейсом.
+// Стартовый экран: название, подсказки управления по типу устройства, рекорд.
+import { useMemo } from 'react';
 import { useGame } from '../game/store';
-import { overlay } from './overlay';
+import { isTouchDevice } from '../platform/device';
+import { useT } from './settingsStore';
 import { ThemePicker } from './ThemePicker';
 
 export function StartScreen() {
+  const t = useT();
   const status = useGame((s) => s.status);
+  const best = useGame((s) => s.best);
+  const touch = useMemo(isTouchDevice, []);
   if (status !== 'ready') return null;
   return (
-    <div style={overlay}>
-      <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: 8 }}>SPINDLE</div>
-      <div>← → или A D — вращение, пробел, ↑ или W — прыжок через центр</div>
-      <div>На телефоне: веди пальцем, свайп вверх или второй палец — прыжок</div>
-      <div style={{ opacity: 0.7 }}>Нажми любую клавишу или коснись экрана</div>
+    <div className="screen fade-in">
+      <h1 className="title">SPINDLE</h1>
+      <p className="tagline">{t('tagline')}</p>
+      {touch ? (
+        <ul className="controls">
+          <li>
+            <span className="gesture gesture-drag" aria-hidden="true" />
+            {t('controlsDrag')}
+          </li>
+          <li>
+            <span className="gesture gesture-up" aria-hidden="true" />
+            {t('controlsSwipe')}
+          </li>
+        </ul>
+      ) : (
+        <ul className="controls">
+          <li>
+            <kbd>←</kbd>
+            <kbd>→</kbd>
+            {t('controlsRotate')}
+          </li>
+          <li>
+            <kbd className="key-wide">Space</kbd>
+            {t('controlsJump')}
+          </li>
+        </ul>
+      )}
+      <p className="blink">{t('pressToStart')}</p>
+      {best > 0 && (
+        <p className="best-line">
+          {t('best')} <b>{best}</b>
+        </p>
+      )}
       <ThemePicker />
     </div>
   );

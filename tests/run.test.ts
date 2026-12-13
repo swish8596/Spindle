@@ -98,6 +98,27 @@ describe('running', () => {
     for (let i = 0; i < 3; i++) run = stepRun(run, idle, DT).run;
     expect(run.combo).toBe(2);
     expect(run.bestComboInRun).toBe(2);
+    expect(run.nearMisses).toBe(2);
+    expect(run.flipThroughs).toBe(0);
+  });
+
+  it('новый забег начинается с нулевой статистикой', () => {
+    const run = createRun(1);
+    expect(run).toMatchObject({ nearMisses: 0, flipThroughs: 0, bestComboInRun: 0 });
+  });
+
+  it('safe-pass не считается ни near-miss, ни flip-through', () => {
+    const { run } = stepRun(withRings([ring({})]), idle, DT);
+    expect(run).toMatchObject({ nearMisses: 0, flipThroughs: 0 });
+  });
+
+  it('пролёт кольца в прыжке считается flip-through', () => {
+    const base = withRings([ring({ gapCenter: Math.PI })]);
+    const flip = { elapsed: 0.5 * FLIP_DURATION - DT, fromAngle: 0 };
+    const run = { ...base, world: { ...base.world, player: { ...base.world.player, flip } } };
+    const r = stepRun(run, idle, DT);
+    expect(r.feedback).toEqual(['flip-through']);
+    expect(r.run).toMatchObject({ flipThroughs: 1, nearMisses: 0, combo: 1 });
   });
 });
 

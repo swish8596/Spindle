@@ -13,6 +13,20 @@ describe('createPaletteController', () => {
     expect(hex(c.colors.accent)).toBe(ICE.accent);
   });
 
+  it('onChange: при создании и в кадрах перехода, в покое не вызывается', () => {
+    const seen: string[] = [];
+    const c = createPaletteController(0, (colors) => seen.push(hex(colors.accent)));
+    expect(seen).toEqual([ICE.accent]);
+    c.update(0, 0, 1);
+    expect(seen).toHaveLength(1);
+    c.update(0, 1, PALETTE_TRANSITION_TIME / 2);
+    c.update(0, 1, PALETTE_TRANSITION_TIME);
+    expect(seen).toHaveLength(3);
+    expect(seen.at(-1)).toBe(EMBER.accent);
+    c.update(0, 1, 1);
+    expect(seen).toHaveLength(3);
+  });
+
   it('плавно доходит до палитры зоны и не меняет объекты Color', () => {
     const c = createPaletteController();
     const accent = c.colors.accent;

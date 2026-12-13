@@ -10,6 +10,7 @@ const ru = {
   controlsDrag: 'веди пальцем — вращение',
   controlsSwipe: 'свайп вверх или второй палец — прыжок',
   best: 'Рекорд',
+  combo: 'Комбо {n} из {max}',
   score: 'Счёт',
   distance: 'Дистанция',
   settings: 'Настройки',
@@ -51,7 +52,9 @@ const ru = {
   confirm: 'Да, сбросить',
   cancel: 'Отмена',
   close: 'Закрыть',
-  shareText: 'SPINDLE: {score} очков, {distance} м, зона {zone}, комбо ×{combo}',
+  meters: 'м',
+  shareText:
+    'SPINDLE · счёт {score} · {distance} м · зона {zone} {zoneName} · макс. комбо {combo} · near miss {nearMisses} · flip {flipThroughs}',
 };
 
 export type StringKey = keyof typeof ru;
@@ -64,6 +67,7 @@ const en: Record<StringKey, string> = {
   controlsDrag: 'drag to rotate',
   controlsSwipe: 'swipe up or second finger to jump',
   best: 'Best',
+  combo: 'Combo {n} of {max}',
   score: 'Score',
   distance: 'Distance',
   settings: 'Settings',
@@ -105,7 +109,9 @@ const en: Record<StringKey, string> = {
   confirm: 'Yes, reset',
   cancel: 'Cancel',
   close: 'Close',
-  shareText: 'SPINDLE: {score} points, {distance} m, zone {zone}, combo ×{combo}',
+  meters: 'm',
+  shareText:
+    'SPINDLE · score {score} · {distance} m · zone {zone} {zoneName} · max combo {combo} · near misses {nearMisses} · flips {flipThroughs}',
 };
 
 export const STRINGS: Record<Lang, Record<StringKey, string>> = { ru, en };
@@ -120,4 +126,29 @@ export function resolveLang(setting: 'auto' | Lang, navigatorLanguage: string): 
 export function t(key: StringKey, lang: Lang, vars?: Record<string, string | number>): string {
   const s = STRINGS[lang][key];
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(vars[k] ?? m)) : s;
+}
+
+/** Итоги забега для экрана смерти и копирования */
+export interface RunStats {
+  score: number;
+  distance: number;
+  bestCombo: number;
+  nearMisses: number;
+  flipThroughs: number;
+  /** Номер зоны с единицы */
+  zone: number;
+  zoneName: string;
+}
+
+/** Текст результата для буфера обмена */
+export function formatShareText(stats: RunStats, lang: Lang): string {
+  return t('shareText', lang, {
+    score: stats.score,
+    distance: Math.floor(stats.distance),
+    zone: stats.zone,
+    zoneName: stats.zoneName.toUpperCase(),
+    combo: stats.bestCombo,
+    nearMisses: stats.nearMisses,
+    flipThroughs: stats.flipThroughs,
+  });
 }

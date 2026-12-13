@@ -21,13 +21,15 @@ export interface GameStore extends GameSnapshot {
   setBest(n: number): void;
   pause: PauseState;
   /** Команда интерфейса игровому циклу; цикл выполняет её в ближайшем кадре и сбрасывает */
-  command: 'menu' | null;
+  command: 'menu' | 'restart' | null;
   /** Пауза; только во время бега */
   pauseGame(): void;
   /** Из паузы — обратный отсчёт */
   resumeGame(): void;
   /** Новый забег в состоянии ready */
   exitToMenu(): void;
+  /** Кнопка «Ещё раз»: то же, что нажатие после смерти */
+  restart(): void;
 }
 
 export function createGameStore() {
@@ -68,6 +70,9 @@ export function createGameStore() {
     },
     exitToMenu() {
       set({ pause: PLAYING, command: 'menu' });
+    },
+    restart() {
+      set({ command: 'restart' });
     },
   }));
 }
