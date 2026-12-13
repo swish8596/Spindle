@@ -1,0 +1,80 @@
+// Состояние забега: ожидание старта, бег, смерть. Связывает шаг мира с очками.
+import { DEATH_RESTART_DELAY, HIT_STOP_TIME, TIME_EPSILON } from './constants';
+import { applyRingPass, totalScore, type Feedback } from './scoring';
+import type { PlayerInput } from './types';
+import { createWorld, stepWorld, type WorldState } from './world';
+
+export type RunStatus = 'ready' | 'running' | 'dead';
+
+export interface RunState {
+  status: RunStatus;
+  world: WorldState;
+  bonus: number;
+  combo: number;
+  bestComboInRun: number;
+  /** Оставшийся стоп-кадр после удара (с) */
+  hitStop: number;
+  /** Сколько прошло с момента смерти (с) */
+  deadFor: number;
+}
+
+const NO_FEEDBACK: readonly Feedback[] = [];
+
+export function createRun(seed: number): RunState {
+  return {
+    status: 'ready',
+    world: createWorld(seed),
+    bonus: 0,
+    combo: 0,
+    bestComboInRun: 0,
+    hitStop: 0,
+    deadFor: 0,
+  };
+}
+
+export function startRun(run: RunState): RunState {
+  return { ...run, status: 'running' };
+}
+
+export function runScore(run: RunState): number {
+  return totalScore(run.world.distance, run.bonus);
+}
+
+export function canRestart(run: RunState): boolean {
+  return run.status === 'dead' && run.deadFor >= DEATH_RESTART_DELAY - TIME_EPSILON;
+}
+
+export function stepRun(
+  run: RunState,
+  input: PlayerInput,
+  dt: number,
+): { run: RunState; feedback: readonly Feedback[] } {
+  if (run.status === 'ready') return { run, feedback: NO_FEEDBACK };
+  if (run.status === 'dead') {
+    return {
+      run: { ...run, deadFor: run.deadFor + dt, hitStop: Math.max(0, run.hitStop - dt) },
+      feedback: NO_FEEDBACK,
+    };
+  }
+
+  const { world, events } = stepWorld(run.world, input, dt);
+  // удар важнее любых очков в том же кадре
+  if (events.some((e) => e.hit)) {
+    return {
+      run: { ...run, world, status: 'dead', hitStop: HIT_STOP_TIME, deadFor: 0 },
+      feedback: ['hit'],
+    };
+  }
+
+  let score = { bonus: run.bonus, combo: run.combo };
+  let bestComboInRun = run.bestComboInRun;
+  const feedback: Feedback[] = [];
+  for (const e of events) {
+    if (e.kind !== 'ring') continue;
+    const r = applyRingPass(score, e.margin, e.airborne);
+    score = r.state;
+    bestComboInRun = Math.max(bestComboInRun, score.combo);
+    feedback.push(r.feedback);
+  }
+  return { run: { ...run, world, ...score, bestComboInRun }, feedback };
+}

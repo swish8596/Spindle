@@ -41,7 +41,14 @@ export type Obstacle = Ring | Mine;
 
 /** Событие пересечения игроком плоскости препятствия */
 export type CrossingEvent =
-  | { kind: 'ring'; id: number; hit: boolean; margin: number }
+  | {
+      kind: 'ring';
+      id: number;
+      hit: boolean;
+      margin: number;
+      /** Игрок в полёте: стены в момент пересечения не опасны */
+      airborne: boolean;
+    }
   | { kind: 'mine'; id: number; hit: boolean };
 
 /** Ввод игрока за кадр */

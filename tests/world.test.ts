@@ -69,7 +69,7 @@ describe('stepWorld', () => {
     };
     const w0 = { ...createWorld(1), obstacles: [ring] };
     const { world: w1, events } = stepWorld(w0, idle, 1 / 60);
-    expect(events).toMatchObject([{ kind: 'ring', id: 99, hit: false }]);
+    expect(events).toMatchObject([{ kind: 'ring', id: 99, hit: false, airborne: false }]);
     expect(w1.obstacles.find((o) => o.id === 99)).toBeDefined();
 
     const far = {

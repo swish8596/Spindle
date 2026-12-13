@@ -49,12 +49,8 @@ export function collectCrossings(
     if (!(o.prevZ > 0 && o.z <= 0)) continue;
     if (o.kind === 'ring') {
       const margin = gapMargin(player.angle, PLAYER_HALF_WIDTH, o.gapCenter, o.gapWidth);
-      events.push({
-        kind: 'ring',
-        id: o.id,
-        hit: isWallCollisionActive(player) && margin < 0,
-        margin,
-      });
+      const airborne = !isWallCollisionActive(player);
+      events.push({ kind: 'ring', id: o.id, hit: !airborne && margin < 0, margin, airborne });
     } else {
       events.push({ kind: 'mine', id: o.id, hit: isMineCollisionActive(player) });
     }

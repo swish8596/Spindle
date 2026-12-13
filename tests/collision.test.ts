@@ -75,7 +75,7 @@ describe('advanceObstacles', () => {
 describe('collectCrossings', () => {
   it('игрок внутри проёма: hit false, margin > 0', () => {
     const [e] = collectCrossings([ring()], createPlayer(0));
-    expect(e).toMatchObject({ kind: 'ring', id: 1, hit: false });
+    expect(e).toMatchObject({ kind: 'ring', id: 1, hit: false, airborne: false });
     expect(e?.kind === 'ring' && e.margin).toBeGreaterThan(0);
   });
 
@@ -117,11 +117,15 @@ describe('collectCrossings', () => {
   });
 
   it('в середине прыжка кольцо не бьёт даже вне проёма', () => {
-    expect(collectCrossings([ring()], flying(0.5, 2))).toMatchObject([{ hit: false }]);
+    expect(collectCrossings([ring()], flying(0.5, 2))).toMatchObject([
+      { hit: false, airborne: true },
+    ]);
   });
 
   it('в начале и конце прыжка кольцо бьёт вне проёма', () => {
-    expect(collectCrossings([ring()], flying(0.1, 2))).toMatchObject([{ hit: true }]);
+    expect(collectCrossings([ring()], flying(0.1, 2))).toMatchObject([
+      { hit: true, airborne: false },
+    ]);
     expect(collectCrossings([ring()], flying(0.9, 2))).toMatchObject([{ hit: true }]);
   });
 

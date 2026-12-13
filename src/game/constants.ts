@@ -228,3 +228,35 @@ export const RING_RIM_WIDTH = 0.12;
 
 /** Время реакции игрока: спавнер не считает его временем на поворот (с) */
 export const SPAWN_REACTION_TIME = 0.15;
+
+// ---- Очки и забег ----
+
+/** Запас до края разрыва, до которого комбо сохраняется; дальше проход «слишком безопасный» (рад) */
+export const COMBO_KEEP_MARGIN = 0.35;
+
+/** Предел комбо */
+export const COMBO_MAX = 8;
+
+/** Прибавка к множителю за каждую единицу комбо */
+export const COMBO_STEP = 0.5;
+
+/** Базовые очки за проход кольца */
+export const RING_BASE_POINTS = 10;
+
+/** Очки за пролёт кольца в прыжке через центр */
+export const FLIP_THROUGH_POINTS = 25;
+
+/** Стоп-кадр после удара (с) */
+export const HIT_STOP_TIME = 0.12;
+
+/** Через сколько после смерти можно начать новый забег (с) */
+export const DEATH_RESTART_DELAY = 0.35;
+
+/** Длительность тряски камеры при ударе (с) */
+export const CAMERA_SHAKE_TIME = 0.25;
+
+/** Начальная амплитуда тряски камеры (ед.) */
+export const CAMERA_SHAKE_AMPLITUDE = 0.25;
+
+/** Частота тряски камеры (рад/с) */
+export const CAMERA_SHAKE_FREQ = 60;
