@@ -261,3 +261,57 @@ export const CAMERA_SHAKE_AMPLITUDE = 0.25;
 /** Частоты тряски камеры по X и Y, несоизмеримые, чтобы путь не повторялся (рад/с) */
 export const CAMERA_SHAKE_FREQ_X = 47;
 export const CAMERA_SHAKE_FREQ_Y = 61;
+
+// ---- Зоны, мины и врата ----
+
+/** Наибольший тир зоны: дальше правила спавна не усложняются */
+export const MAX_TIER = 3;
+
+/** Названия зон по кругу палитр */
+export const ZONE_NAMES = ['Ice', 'Ember', 'Moss', 'Void'] as const;
+
+/** Радиус мины в центре трубы (ед.) */
+export const MINE_RADIUS = 1.2;
+
+/** Вероятность мины в связке с кольцом, по тирам */
+export const MINE_CHANCE_BY_TIER: readonly number[] = [0, 0.3, 0.35, 0.45];
+
+/** Вероятность, что кольцо станет вращающимися вратами, по тирам */
+export const GATE_CHANCE_BY_TIER: readonly number[] = [0, 0, 0.3, 0.4];
+
+/** Вероятность одиночной мины посередине между кольцами, по тирам */
+export const STANDALONE_MINE_CHANCE_BY_TIER: readonly number[] = [0, 0, 0.15, 0.2];
+
+/** Модуль скорости вращения проёма врат (рад/с) */
+export const GATE_SPIN_MIN = 0.5;
+export const GATE_SPIN_MAX = 1.2;
+
+/** На сколько уменьшается безопасная полуширина проёма врат при проверке честности (рад) */
+export const GATE_FAIRNESS_PADDING = 0.08;
+
+/** Предел одновременно живых мин, под него выделяется буфер рендера */
+export const MAX_MINES_ALIVE = 8;
+
+// ---- Рендер мин и врат ----
+
+/** Во сколько раз каркасная оболочка мины больше её тела */
+export const MINE_SHELL_SCALE = 1.25;
+
+/** Размах и частота пульсации масштаба мины (масштаб 1 ± размах; рад/с) */
+export const MINE_PULSE_AMPLITUDE = 0.08;
+export const MINE_PULSE_SPEED = 5;
+
+/** Скорость медленного вращения мины (рад/с) */
+export const MINE_SPIN_SPEED = 0.6;
+
+/** Толщина рёбер каркаса в барицентрических координатах */
+export const WIRE_EDGE_WIDTH = 0.06;
+
+/** Ширина полосы бегущих штрихов у краёв проёма врат (рад) */
+export const GATE_DASH_BAND = 0.25;
+
+/** Число штрихов на полный оборот */
+export const GATE_DASH_COUNT = 48;
+
+/** Скорость бега штрихов (оборотов узора в секунду) */
+export const GATE_DASH_SPEED = 1.5;

@@ -1,4 +1,5 @@
 // Программный игрок: держит курс на центр ближайшего проёма, реагирует с задержкой и не прыгает.
+// У врат целится туда, где проём окажется в момент пересечения.
 // Нужен тесту проходимости и режиму наблюдения в debug-панели.
 import { angleDiff } from './angle';
 import {
@@ -8,6 +9,7 @@ import {
   MAX_ANGULAR_SPEED,
   TIME_EPSILON,
 } from './constants';
+import { timeToReach } from './difficulty';
 import { clamp } from './math';
 import { stepPlayer } from './player';
 import type { PlayerState } from './types';
@@ -29,7 +31,11 @@ export function botDecision(world: WorldState, player: PlayerState = world.playe
   const target = world.obstacles.find((o) => o.kind === 'ring' && o.z > 0);
   if (!target || target.kind !== 'ring') return 0;
   const { angle, angularVelocity } = player;
-  const err = angleDiff(angle, target.gapCenter);
+  const goal =
+    target.gapSpin === 0
+      ? target.gapCenter
+      : target.gapCenter + target.gapSpin * timeToReach(world.distance, world.distance + target.z);
+  const err = angleDiff(angle, goal);
   // скорость, с которой ещё можно затормозить ровно в цели
   const wanted =
     Math.sign(err) * Math.min(MAX_ANGULAR_SPEED, Math.sqrt(2 * ANGULAR_DAMPING * Math.abs(err)));

@@ -1,5 +1,6 @@
 // Состояние забега: ожидание старта, бег, смерть. Связывает шаг мира с очками.
 import { DEATH_RESTART_DELAY, HIT_STOP_TIME, TIME_EPSILON } from './constants';
+import { zoneAt } from './difficulty';
 import { applyRingPass, totalScore, type Feedback } from './scoring';
 import type { PlayerInput } from './types';
 import { createWorld, stepWorld, type WorldState } from './world';
@@ -16,9 +17,14 @@ export interface RunState {
   hitStop: number;
   /** Сколько прошло с момента смерти (с) */
   deadFor: number;
+  /** Индекс текущей зоны, см. zoneAt */
+  zoneIndex: number;
 }
 
 const NO_FEEDBACK: readonly Feedback[] = [];
+// заготовки, чтобы не создавать объекты в кадре удара
+const HIT_RING: readonly Feedback[] = [{ kind: 'hit', cause: 'ring' }];
+const HIT_MINE: readonly Feedback[] = [{ kind: 'hit', cause: 'mine' }];
 
 export function createRun(seed: number): RunState {
   return {
@@ -29,6 +35,7 @@ export function createRun(seed: number): RunState {
     bestComboInRun: 0,
     hitStop: 0,
     deadFor: 0,
+    zoneIndex: 0,
   };
 }
 
@@ -59,10 +66,11 @@ export function stepRun(
 
   const { world, events } = stepWorld(run.world, input, dt);
   // удар важнее любых очков в том же кадре
-  if (events.some((e) => e.hit)) {
+  const hit = events.find((e) => e.hit);
+  if (hit) {
     return {
       run: { ...run, world, status: 'dead', hitStop: HIT_STOP_TIME, deadFor: 0 },
-      feedback: ['hit'],
+      feedback: hit.kind === 'mine' ? HIT_MINE : HIT_RING,
     };
   }
 
@@ -76,5 +84,8 @@ export function stepRun(
     bestComboInRun = Math.max(bestComboInRun, score.combo);
     feedback.push(r.feedback);
   }
-  return { run: { ...run, world, ...score, bestComboInRun }, feedback };
+  const zone = zoneAt(world.distance);
+  if (zone.index !== run.zoneIndex)
+    feedback.push({ kind: 'zone', index: zone.index, name: zone.name });
+  return { run: { ...run, world, ...score, bestComboInRun, zoneIndex: zone.index }, feedback };
 }

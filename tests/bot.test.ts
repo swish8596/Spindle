@@ -72,21 +72,41 @@ describe('устойчивость', () => {
 });
 
 describe('бот', () => {
-  it.each([1, 2, 3, 4, 5])('seed %i: 2000 колец без единого hit', (seed) => {
+  it.each([1, 2, 3, 4, 5])('seed %i: 3000 колец с минами и вратами без единого hit', (seed) => {
     const bot = createBot();
     let world = createWorld(seed);
     let passed = 0;
+    let gates = 0;
+    let mines = 0;
     let hits = 0;
-    while (passed < 2000) {
+    while (passed < 3000) {
       const axis = stepBot(bot, world);
+      const before = world.obstacles;
       const r = stepWorld(world, { axis, flip: false }, DT);
       world = r.world;
       for (const e of r.events) {
-        if (e.kind !== 'ring') continue;
-        passed++;
         if (e.hit) hits++;
+        if (e.kind === 'mine') {
+          mines++;
+          continue;
+        }
+        passed++;
+        const o = before.find((x) => x.id === e.id);
+        if (o?.kind === 'ring' && o.gapSpin !== 0) gates++;
       }
     }
     expect(hits).toBe(0);
+    expect(gates).toBeGreaterThan(500);
+    expect(mines).toBeGreaterThan(500);
+  });
+});
+
+describe('botDecision для врат', () => {
+  it('целится в центр проёма в момент пересечения, а не в текущий', () => {
+    const w = withRings([ring({ gapCenter: 0, gapSpin: 1, z: 32 })]);
+    // на стартовой скорости 16 ед./с до кольца 2 с, проём повернётся на +2 рад
+    expect(botDecision(w)).toBe(1);
+    const back = withRings([ring({ gapCenter: 0, gapSpin: -1, z: 32 })]);
+    expect(botDecision(back)).toBe(-1);
   });
 });

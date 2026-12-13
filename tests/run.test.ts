@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { createBot, stepBot } from '../src/game/bot';
-import { DEATH_RESTART_DELAY, HIT_STOP_TIME } from '../src/game/constants';
+import {
+  DEATH_RESTART_DELAY,
+  FLIP_DURATION,
+  HIT_STOP_TIME,
+  MINE_RADIUS,
+  ZONE_LENGTH,
+  ZONE_NAMES,
+} from '../src/game/constants';
 import { createRng } from '../src/game/rng';
 import { canRestart, createRun, runScore, startRun, stepRun, type RunState } from '../src/game/run';
-import type { PlayerInput, Ring } from '../src/game/types';
+import type { Mine, Obstacle, PlayerInput, Ring } from '../src/game/types';
+import { stepWorld } from '../src/game/world';
 
 const DT = 1 / 60;
 const idle: PlayerInput = { axis: 0, flip: false };
@@ -19,8 +27,17 @@ const ring = (o: Partial<Ring>): Ring => ({
   ...o,
 });
 
-/** Забег в статусе running с заданными кольцами и выключенным спавнером */
-const withRings = (rings: Ring[]): RunState => {
+const mine = (o: Partial<Mine>): Mine => ({
+  kind: 'mine',
+  id: 100,
+  z: 0.1,
+  prevZ: 0.1,
+  radius: MINE_RADIUS,
+  ...o,
+});
+
+/** Забег в статусе running с заданными препятствиями и выключенным спавнером */
+const withRings = (rings: Obstacle[]): RunState => {
   const run = startRun(createRun(1));
   return {
     ...run,
@@ -56,7 +73,7 @@ describe('running', () => {
     expect(run.status).toBe('dead');
     expect(run.hitStop).toBe(HIT_STOP_TIME);
     expect(run.deadFor).toBe(0);
-    expect(feedback).toEqual(['hit']);
+    expect(feedback).toEqual([{ kind: 'hit', cause: 'ring' }]);
   });
 
   it('hit и безопасный проход в одном кадре: смерть без очков за проход', () => {
@@ -64,7 +81,7 @@ describe('running', () => {
     const { run, feedback } = stepRun(before, idle, DT);
     expect(run.status).toBe('dead');
     expect(run.bonus).toBe(0);
-    expect(feedback).toEqual(['hit']);
+    expect(feedback).toEqual([{ kind: 'hit', cause: 'ring' }]);
   });
 
   it('проход кольца даёт бонус и feedback', () => {
@@ -81,6 +98,53 @@ describe('running', () => {
     for (let i = 0; i < 3; i++) run = stepRun(run, idle, DT).run;
     expect(run.combo).toBe(2);
     expect(run.bestComboInRun).toBe(2);
+  });
+});
+
+describe('мины', () => {
+  /** Кольцо с проёмом напротив игрока и мина на том же z; игрок в прыжке на прогрессе progress */
+  const flying = (progress: number): RunState => {
+    const run = withRings([ring({ gapCenter: Math.PI }), mine({})]);
+    // шаг сначала двигает прыжок на DT, потом проверяет пересечение
+    const flip = { elapsed: progress * FLIP_DURATION - DT, fromAngle: 0 };
+    return { ...run, world: { ...run.world, player: { ...run.world.player, flip } } };
+  };
+
+  it('в полёте на прогрессе 0.5 убивает мина, кольцо не бьёт', () => {
+    const run = flying(0.5);
+    const { events } = stepWorld(run.world, idle, DT);
+    expect(events.find((e) => e.kind === 'ring')?.hit).toBe(false);
+    const r = stepRun(run, idle, DT);
+    expect(r.run.status).toBe('dead');
+    expect(r.feedback).toEqual([{ kind: 'hit', cause: 'mine' }]);
+  });
+
+  it('на стене в проёме игрок проходит мимо мины живым', () => {
+    const r = stepRun(withRings([ring({}), mine({})]), idle, DT);
+    expect(r.run.status).toBe('running');
+    expect(r.feedback).toEqual(['safe-pass']);
+  });
+
+  it('на прогрессе 0.1 при кольце вне проёма убивает кольцо', () => {
+    const r = stepRun(flying(0.1), idle, DT);
+    expect(r.run.status).toBe('dead');
+    expect(r.feedback).toEqual([{ kind: 'hit', cause: 'ring' }]);
+  });
+});
+
+describe('зоны', () => {
+  it('забег начинается в зоне 0', () => {
+    expect(createRun(1).zoneIndex).toBe(0);
+  });
+
+  it('при смене зоны один раз отдаёт feedback zone', () => {
+    const start = withRings([]);
+    let run: RunState = { ...start, world: { ...start.world, distance: ZONE_LENGTH - 0.01 } };
+    const first = stepRun(run, idle, DT);
+    run = first.run;
+    expect(run.zoneIndex).toBe(1);
+    expect(first.feedback).toEqual([{ kind: 'zone', index: 1, name: ZONE_NAMES[1] }]);
+    expect(stepRun(run, idle, DT).feedback).toEqual([]);
   });
 });
 

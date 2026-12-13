@@ -8,8 +8,14 @@ import {
   RING_BASE_POINTS,
 } from './constants';
 
+/** Отклик на проход кольца */
+export type PassFeedback = 'near-miss' | 'flip-through' | 'safe-pass' | 'combo-break';
+
 /** Отклик на событие забега: на него подписываются звук, частицы и интерфейс */
-export type Feedback = 'hit' | 'near-miss' | 'flip-through' | 'safe-pass' | 'combo-break';
+export type Feedback =
+  | PassFeedback
+  | { kind: 'hit'; cause: 'ring' | 'mine' }
+  | { kind: 'zone'; index: number; name: string };
 
 export interface ScoreState {
   bonus: number;
@@ -25,7 +31,7 @@ export function applyRingPass(
   state: ScoreState,
   margin: number,
   airborne: boolean,
-): { state: ScoreState; feedback: Feedback } {
+): { state: ScoreState; feedback: PassFeedback } {
   const up = Math.min(COMBO_MAX, state.combo + 1);
   if (airborne) {
     return {

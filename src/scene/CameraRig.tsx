@@ -46,7 +46,7 @@ export function CameraRig({ world }: { world: WorldRef }) {
   useEffect(() => {
     if (reducedMotion) return;
     return feedbackBus.on((f) => {
-      if (f === 'hit') shake.current = CAMERA_SHAKE_TIME;
+      if (typeof f === 'object' && f.kind === 'hit') shake.current = CAMERA_SHAKE_TIME;
     });
   }, [reducedMotion]);
 
