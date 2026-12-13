@@ -45,7 +45,7 @@ src/
     Snow.tsx          снегопад зимней темы: Points, один draw call
     AutoQuality.tsx   автокачество: окна по AUTO_QUALITY_WINDOW с забега, nextQuality, колбэк понижения
     Bench.tsx         ?bench: BenchProbe собирает FrameStats и renderer.info, BenchPanel показывает итог и копирует его
-    Debug.tsx         ?debug: FPS, draw calls, мир, звук, память GPU, коммиты React и слушатели, кнопка бота
+    Debug.tsx         ?debug: FPS, draw calls, мир, звук, память GPU, коммиты React и слушатели, кнопка бота; грузится через React.lazy только при ?debug
   input/              ввод
     index.ts          bindInput(el) и readInput(): слияние клавиатуры и тача
     keyboard.ts       стрелки, A/D, прыжок на пробел, ArrowUp, W; M, Esc, Tab и модификаторы не считаются нажатием старта
@@ -84,10 +84,16 @@ src/
     settings.ts       Settings { volume, muted, quality, reducedMotion, touchSensitivity, language }, validateSettings никогда не бросает, loadSettings переносит старый spindle:audio
     storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadSettings/saveSettings по spindle:settings, loadAudio только для переноса старого spindle:audio, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
+scripts/icons.mjs     генератор public/favicon.svg, icon-192.png, icon-512.png на чистом Node (node scripts/icons.mjs)
 scripts/balance.ts    симуляция баланса: боты 0.08/0.15/0.30 с × режимы прыжков, 200 seed по 120 с, таблицы по ботам и зонам; запуск npm run balance
 tests/                тесты vitest
+public/               favicon.svg, icon-192.png, icon-512.png (генерирует scripts/icons.mjs), manifest.webmanifest; og.png кладёт владелец (docs/og-todo.md)
+.github/workflows/ci.yml  CI на pull request: lint, typecheck, test, build на Node 24
+README.md             описание, управление, запуск, деплой; места под скриншоты помечены <!-- СКРИНШОТ -->
 docs/perf-log.md      журнал замеров: дата, окружение, FPS p50 и p5, draw calls, треугольники, память до и после
 docs/playtest-log.md  журнал плейтестов владельца: устройство, управление, время, причина смерти, ощущение
+docs/known-issues.md  то, что нельзя поправить числом в константах: что видно, почему, что сделать
+docs/og-todo.md       как снять public/og.png 1200×630
 ```
 
 ## Правила
@@ -120,6 +126,8 @@ docs/playtest-log.md  журнал плейтестов владельца: ус
 - Туннель берёт uBeat = (1 − audio.getBeatPhase())³ · BEAT_PULSE каждый кадр; без музыки фаза 1, uBeat 0.
 - Звук: только Web Audio, никаких аудиофайлов. AudioContext создаётся только в обработчике жеста (keydown/pointerdown на window, capture), музыка стартует на startRun. Цепочка: musicBus и sfxBus → master → DynamicsCompressor → destination. Сцена подписывает `audio.feedback(f, combo)` на feedbackBus (feedback рассылается после записи run.current, чтобы combo был свежим), а прыжок и приземление звук замечает сам по смене `player.flip`. `audio.update(speedRatio, angularVelocity)` в кадре меняет параметры только через setTargetAtTime и не создаёт нод; новые ноды появляются лишь на события и в планировщике долей (setInterval, lookahead). Каждый звук — голос `core.voice` с fade FADE на входе и выходе, по onended все его ноды отключаются; голосов не больше MAX_VOICES, low-приоритет пропускается раньше. Пока контекст не running (mute, скрытая вкладка), голоса не создаются. Любая ошибка звука глушится: без AudioContext движок — заглушка с теми же методами.
 - После каждой задачи запускать lint, typecheck, test, build и чинить всё, что упало.
+- Баланс: числа меняются только по таблице `npm run balance` (старая и новая рядом), тесты спавнера на честность и тест бота на 3000 колец остаются зелёными. Ощущения, которые не правятся числом, — в docs/known-issues.md.
+- Деплой: Vercel без конфигурации (build `npm run build`, output `dist`, сайт с корня, поэтому `base` в vite.config.ts не задаётся). Pull request проходит CI (.github/workflows/ci.yml). Отладочный код (?debug) подключается только динамическим import, в основной бандл не попадает. Размер сборки после заметных изменений записывается в docs/perf-log.md; если основной JS больше 700 кБ gzip — разделять код. Иконки меняются через scripts/icons.mjs, а не руками. og:url, og:image и twitter:image в index.html указывают на настоящий адрес сайта.
 - Визуальные изменения делать маленькими шагами, коммиты мелкие, сообщения на русском в формате «этап N: что сделано».
 
 ## Команды
@@ -147,4 +155,4 @@ npm run balance     # симуляция баланса (vitest с BALANCE=1), �
 - [x] 8. Звук
 - [x] 9. Интерфейс
 - [x] 10. Мобильные и оптимизация
-- [ ] 11. Баланс и деплой
+- [x] 11. Баланс и деплой
