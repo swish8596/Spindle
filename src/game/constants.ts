@@ -21,6 +21,12 @@ export const FLIP_DURATION = 0.38;
 /** Перезарядка прыжка, отсчёт начинается после приземления (с) */
 export const FLIP_COOLDOWN = 0.45;
 
+/** Сколько нажатие прыжка ждёт, пока прыжок станет доступен (с) */
+export const FLIP_BUFFER_TIME = 0.12;
+
+/** На сколько центр игрока приподнят над стенкой (ед.) */
+export const PLAYER_HEIGHT_OFFSET = 0.45;
+
 /** Начало окна прогресса прыжка, в котором стены и кольца не опасны */
 export const FLIP_WALL_SAFE_START = 0.2;
 
@@ -99,8 +105,56 @@ export const CAMERA_ROLL_MAX = 0.1;
 /** Скорость сглаживания угла обзора и крена (лямбда для damp, 1/с) */
 export const CAMERA_DAMPING = 4;
 
-/** Размер временного куба-игрока (ед.) */
-export const PLAYER_STUB_SIZE = 0.5;
+/** Масштаб веретена игрока поперёк трубы (X и Y) и вдоль неё (Z) */
+export const PLAYER_SCALE_XY = 0.5;
+export const PLAYER_SCALE_Z = 1.4;
+
+/** Наклон веретена на максимальной угловой скорости (рад) */
+export const PLAYER_LEAN_MAX = 0.35;
+
+/** Скорость сглаживания наклона (лямбда для damp, 1/с) */
+export const PLAYER_LEAN_DAMPING = 10;
+
+/** Масштаб веретена в середине прыжка */
+export const PLAYER_FLIP_SCALE = 1.25;
+
+/** Дополнительные обороты веретена вокруг своей оси за прыжок */
+export const PLAYER_FLIP_SPIN_TURNS = 1;
+
+/** Число сэмплов следа */
+export const TRAIL_SAMPLES = 48;
+
+/** Ширина следа у игрока (ед.) */
+export const TRAIL_WIDTH = 0.35;
+
+/** Расширение угла обзора в середине прыжка (градусы) */
+export const CAMERA_FLIP_FOV_BOOST = 10;
+
+/** Глубина проседания камеры при приземлении (ед.) */
+export const CAMERA_LAND_DIP = 0.12;
+
+/** Собственная частота пружины проседания (1/с): пик через 1/ω */
+export const CAMERA_LAND_SPRING = 18;
+
+// ---- Сенсорное управление ----
+
+/** Полный наклон оси — при смещении пальца на эту долю ширины экрана */
+export const TOUCH_RANGE_FRACTION = 0.12;
+
+/** Чувствительность тача по умолчанию */
+export const TOUCH_SENSITIVITY = 1;
+
+/** Через сколько диапазонов якорь начинает следовать за пальцем */
+export const TOUCH_ANCHOR_RANGES = 2;
+
+/** Минимальный подъём пальца для свайпа прыжка (px) */
+export const SWIPE_MIN_DY = 48;
+
+/** Максимальное отношение |dx| / |dy| для свайпа прыжка */
+export const SWIPE_MAX_SLOPE = 0.7;
+
+/** Максимальная длительность свайпа прыжка (мс) */
+export const SWIPE_MAX_MS = 300;
 
 /** Толщина линий на стенке трубы в долях шага сетки */
 export const TUNNEL_LINE_WIDTH = 0.03;

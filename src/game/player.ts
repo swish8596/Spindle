@@ -6,7 +6,9 @@ import {
   FLIP_COOLDOWN,
   FLIP_DURATION,
   MAX_ANGULAR_SPEED,
+  PLAYER_HEIGHT_OFFSET,
   TIME_EPSILON,
+  TUBE_RADIUS,
 } from './constants';
 import type { PlayerInput, PlayerState } from './types';
 
@@ -20,6 +22,28 @@ export function createPlayer(angle = 0): PlayerState {
 /** Прогресс прыжка 0..1 (0, если игрок на стене) */
 export function flipProgress(state: PlayerState): number {
   return state.flip ? Math.min(1, state.flip.elapsed / FLIP_DURATION) : 0;
+}
+
+/** Прыжок можно начать: игрок на стене и перезарядка кончилась */
+export function canFlip(state: PlayerState): boolean {
+  return state.flip === null && state.flipCooldown <= 0;
+}
+
+/**
+ * Центр игрока в системе трубы. На стене — wallPosition(angle, R - PLAYER_HEIGHT_OFFSET),
+ * в прыжке — точка на диаметре через центр от fromAngle к fromAngle + π.
+ * out позволяет не создавать объект каждый кадр.
+ */
+export function playerPosition(
+  state: PlayerState,
+  out: { x: number; y: number } = { x: 0, y: 0 },
+): { x: number; y: number } {
+  const s = state.flip ? 1 - 2 * smoothstep(flipProgress(state)) : 1;
+  const a = state.flip ? state.flip.fromAngle : state.angle;
+  const r = (TUBE_RADIUS - PLAYER_HEIGHT_OFFSET) * s;
+  out.x = r * Math.sin(a);
+  out.y = -r * Math.cos(a);
+  return out;
 }
 
 export function stepPlayer(state: PlayerState, input: PlayerInput, dt: number): PlayerState {

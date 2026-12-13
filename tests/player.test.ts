@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { angleDiff, angularDistance, normalizeAngle } from '../src/game/angle';
+import { angleDiff, angularDistance, normalizeAngle, wallPosition } from '../src/game/angle';
 import {
   ANGULAR_ACCEL,
   FLIP_COOLDOWN,
   FLIP_DURATION,
   MAX_ANGULAR_SPEED,
+  PLAYER_HEIGHT_OFFSET,
+  TUBE_RADIUS,
 } from '../src/game/constants';
-import { createPlayer, flipProgress, stepPlayer } from '../src/game/player';
+import {
+  canFlip,
+  createPlayer,
+  flipProgress,
+  playerPosition,
+  stepPlayer,
+} from '../src/game/player';
 import type { PlayerInput, PlayerState } from '../src/game/types';
 
 const PI = Math.PI;
@@ -164,5 +172,53 @@ describe('stepPlayer: прыжок', () => {
     }
     s = stepPlayer(s, jump, cdDt);
     expect(s.flip).not.toBeNull();
+  });
+});
+
+describe('canFlip', () => {
+  it('доступен на стене без перезарядки', () => {
+    expect(canFlip(createPlayer())).toBe(true);
+  });
+  it('недоступен при перезарядке и в прыжке', () => {
+    expect(canFlip({ ...createPlayer(), flipCooldown: 0.01 })).toBe(false);
+    expect(canFlip({ ...createPlayer(), flip: { elapsed: 0.1, fromAngle: 0 } })).toBe(false);
+  });
+});
+
+describe('playerPosition', () => {
+  const r = TUBE_RADIUS - PLAYER_HEIGHT_OFFSET;
+  const from = 0.7;
+  const inFlip = (progress: number): PlayerState => ({
+    ...createPlayer(from),
+    flip: { elapsed: progress * FLIP_DURATION, fromAngle: from },
+  });
+
+  it('на стене совпадает с wallPosition', () => {
+    const p = playerPosition(createPlayer(1.2));
+    const w = wallPosition(1.2, r);
+    expect(p.x).toBeCloseTo(w.x);
+    expect(p.y).toBeCloseTo(w.y);
+  });
+
+  it('в прыжке: 0 — стенка в fromAngle, 0.5 — центр, 1 — стенка в fromAngle + π', () => {
+    const start = playerPosition(inFlip(0));
+    const w0 = wallPosition(from, r);
+    expect(start.x).toBeCloseTo(w0.x);
+    expect(start.y).toBeCloseTo(w0.y);
+
+    const mid = playerPosition(inFlip(0.5));
+    expect(mid.x).toBeCloseTo(0);
+    expect(mid.y).toBeCloseTo(0);
+
+    const end = playerPosition(inFlip(1));
+    const w1 = wallPosition(from + PI, r);
+    expect(end.x).toBeCloseTo(w1.x);
+    expect(end.y).toBeCloseTo(w1.y);
+  });
+
+  it('пишет в переданный out и возвращает его', () => {
+    const out = { x: 0, y: 0 };
+    expect(playerPosition(createPlayer(), out)).toBe(out);
+    expect(out.y).toBeCloseTo(-r);
   });
 });
