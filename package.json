@@ -10,7 +10,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "balance": "BALANCE=1 vitest run tests/balance.test.ts"
+    "balance": "BALANCE=1 vitest run tests/balance.test.ts tests/bot.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

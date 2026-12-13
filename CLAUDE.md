@@ -31,11 +31,11 @@ src/
   scene/              3D-сцена на react-three-fiber (труба, камера, игрок, препятствия, эффекты, палитры)
     Player.tsx        веретено игрока внутри вращающейся группы
     Trail.tsx         след-лента игрока (кольцевой буфер сэмплов)
-    Rings.tsx         кольца и врата одним InstancedMesh, проём вырезается шейдером
+    Rings.tsx         кольца и врата одним InstancedMesh, проём вырезается шейдером; в проёме у краёв точки цвета игрока отмечают полосу near-miss
     Mines.tsx         мины одним InstancedMesh: тело и каркасная оболочка в общей геометрии
     wire.ts           каркас в шейдере по барицентрическим координатам (игрок, мины)
     palettes.ts       палитры (bg, wall, accent, danger, gate) и темы THEMES: Классика (Ice, Ember, Moss, Void, по умолчанию), Новый год, Синтвейв — по палитре на зону; hexToRgb, mixPalette, contrastRatio, themeIndexById без three
-    paletteController.ts  общий набор Color текущей палитры: uniforms всех материалов и фон ссылаются на него, смена за PALETTE_TRANSITION_TIME
+    paletteController.ts  общий набор Color текущей палитры: uniforms всех материалов и фон ссылаются на него, смена за PALETTE_TRANSITION_TIME по оттенку (lerpColorHsl), без серого посередине
     Effects.tsx       EffectComposer: Bloom, Vignette, ChromaticAberration по скорости и всплеск при ударе
     SpeedLines.tsx    скоростные линии у стен одним InstancedMesh
     ZoneWave.tsx      светящаяся волна по трубе при смене зоны
@@ -65,7 +65,7 @@ src/
     live.ts           ссылка на текущий RunState для DOM-обновлений в requestAnimationFrame (пишет только useSimulation)
     useDialog.ts      модальное окно: фокус внутрь (data-autofocus), ловушка Tab, Esc, возврат фокуса
     StartScreen.tsx   название, подсказки управления по устройству, рекорд, кнопка настроек
-    Hud.tsx           дистанция, счёт, рекорд, множитель и точки комбо, кольцо перезарядки прыжка
+    Hud.tsx           дистанция, счёт, рекорд (побитый растёт вместе со счётом, подпись NEW BEST), множитель и точки комбо, кольцо перезарядки прыжка
     Popups.tsx        пул всплывающих текстов NEAR MISS, FLIP, COMBO LOST и баннер зоны
     LiveRegion.tsx    скрытая aria-live область со счётом и зонами
     GameOver.tsx      экран смерти в нижней части: счёт, рекорд, статистика, «Ещё раз», копирование результата
@@ -85,7 +85,7 @@ src/
     storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadSettings/saveSettings по spindle:settings, loadAudio только для переноса старого spindle:audio, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
 scripts/icons.mjs     генератор public/favicon.svg, icon-192.png, icon-512.png на чистом Node (node scripts/icons.mjs)
-scripts/balance.ts    симуляция баланса: боты 0.08/0.15/0.30 с × режимы прыжков, 200 seed по 120 с, таблицы по ботам и зонам; запуск npm run balance
+scripts/balance.ts    симуляция баланса: боты 0.08/0.15/0.30 с × режимы прыжков, 200 seed по 120 с, таблицы по ботам и зонам; запуск npm run balance (там же бот без задержки на 200 seed по 3000 колец)
 tests/                тесты vitest
 public/               favicon.svg, icon-192.png, icon-512.png (генерирует scripts/icons.mjs), manifest.webmanifest; og.png кладёт владелец (docs/og-todo.md)
 .github/workflows/ci.yml  CI на pull request: lint, typecheck, test, build на Node 24
@@ -126,8 +126,8 @@ docs/og-todo.md       как снять public/og.png 1200×630
 - Туннель берёт uBeat = (1 − audio.getBeatPhase())³ · BEAT_PULSE каждый кадр; без музыки фаза 1, uBeat 0.
 - Звук: только Web Audio, никаких аудиофайлов. AudioContext создаётся только в обработчике жеста (keydown/pointerdown на window, capture), музыка стартует на startRun. Цепочка: musicBus и sfxBus → master → DynamicsCompressor → destination. Сцена подписывает `audio.feedback(f, combo)` на feedbackBus (feedback рассылается после записи run.current, чтобы combo был свежим), а прыжок и приземление звук замечает сам по смене `player.flip`. `audio.update(speedRatio, angularVelocity)` в кадре меняет параметры только через setTargetAtTime и не создаёт нод; новые ноды появляются лишь на события и в планировщике долей (setInterval, lookahead). Каждый звук — голос `core.voice` с fade FADE на входе и выходе, по onended все его ноды отключаются; голосов не больше MAX_VOICES, low-приоритет пропускается раньше. Пока контекст не running (mute, скрытая вкладка), голоса не создаются. Любая ошибка звука глушится: без AudioContext движок — заглушка с теми же методами.
 - После каждой задачи запускать lint, typecheck, test, build и чинить всё, что упало.
-- Баланс: числа меняются только по таблице `npm run balance` (старая и новая рядом), тесты спавнера на честность и тест бота на 3000 колец остаются зелёными. Ощущения, которые не правятся числом, — в docs/known-issues.md.
-- Деплой: Vercel без конфигурации (build `npm run build`, output `dist`, сайт с корня, поэтому `base` в vite.config.ts не задаётся). Pull request проходит CI (.github/workflows/ci.yml). Отладочный код (?debug) подключается только динамическим import, в основной бандл не попадает. Размер сборки после заметных изменений записывается в docs/perf-log.md; если основной JS больше 700 кБ gzip — разделять код. Иконки меняются через scripts/icons.mjs, а не руками. og:url, og:image и twitter:image в index.html указывают на настоящий адрес сайта.
+- Баланс: числа меняются только по таблице `npm run balance` (старая и новая рядом), тесты спавнера на честность и тест бота на 3000 колец (5 seed в npm test, 200 seed в npm run balance) остаются зелёными. Ощущения, которые не правятся числом, — в docs/known-issues.md.
+- Деплой: Vercel без конфигурации (build `npm run build`, output `dist`, сайт с корня, поэтому `base` в vite.config.ts не задаётся). Pull request проходит CI (.github/workflows/ci.yml). Отладочный код (?debug) подключается только динамическим import, в основной бандл не попадает. Размер сборки после заметных изменений записывается в docs/perf-log.md; если основной JS больше 700 кБ gzip — разделять код (порог предупреждения Vite поднят под это правило в vite.config.ts). Иконки меняются через scripts/icons.mjs, а не руками. og:url, og:image и twitter:image в index.html указывают на настоящий адрес сайта.
 - Визуальные изменения делать маленькими шагами, коммиты мелкие, сообщения на русском в формате «этап N: что сделано».
 
 ## Команды
@@ -139,7 +139,7 @@ npm test            # vitest run
 npm run test:watch  # vitest в режиме наблюдения
 npm run lint        # eslint
 npm run typecheck   # tsc --noEmit
-npm run balance     # симуляция баланса (vitest с BALANCE=1), печатает таблицы
+npm run balance     # симуляция баланса и бот на 200 seed (vitest с BALANCE=1), печатает таблицы
 ```
 
 ## Порядок этапов

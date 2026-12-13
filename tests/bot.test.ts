@@ -101,6 +101,29 @@ describe('бот', () => {
   });
 });
 
+// полный прогон честности: npm run balance (около минуты, поэтому не в обычном наборе)
+describe.runIf(import.meta.env.BALANCE)('бот на 200 seed', () => {
+  it('200 seed по 3000 колец без единого hit', () => {
+    const failed: number[] = [];
+    for (let seed = 1; seed <= 200; seed++) {
+      const bot = createBot();
+      let world = createWorld(seed);
+      let passed = 0;
+      let hits = 0;
+      while (passed < 3000) {
+        const r = stepWorld(world, { axis: stepBot(bot, world), flip: false }, DT);
+        world = r.world;
+        for (const e of r.events) {
+          if (e.hit) hits++;
+          if (e.kind !== 'mine') passed++;
+        }
+      }
+      if (hits > 0) failed.push(seed);
+    }
+    expect(failed).toEqual([]);
+  }, 600_000);
+});
+
 describe('botDecision для врат', () => {
   it('целится в центр проёма в момент пересечения, а не в текущий', () => {
     const w = withRings([ring({ gapCenter: 0, gapSpin: 1, z: 32 })]);
