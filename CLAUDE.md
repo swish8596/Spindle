@@ -87,13 +87,13 @@ src/
 scripts/icons.mjs     генератор public/favicon.svg, icon-192.png, icon-512.png на чистом Node (node scripts/icons.mjs)
 scripts/balance.ts    симуляция баланса: боты 0.08/0.15/0.30 с × режимы прыжков, 200 seed по 120 с, таблицы по ботам и зонам; запуск npm run balance (там же бот без задержки на 200 seed по 3000 колец)
 tests/                тесты vitest
-public/               favicon.svg, icon-192.png, icon-512.png (генерирует scripts/icons.mjs), manifest.webmanifest; og.png кладёт владелец (docs/og-todo.md)
+public/               favicon.svg, icon-192.png, icon-512.png (генерирует scripts/icons.mjs), manifest.webmanifest; og.png — кадр игры 1200×630 (как переснять: docs/og-todo.md)
 .github/workflows/ci.yml  CI на pull request: lint, typecheck, test, build на Node 24
 README.md             описание, управление, запуск, деплой; места под скриншоты помечены <!-- СКРИНШОТ -->
 docs/perf-log.md      журнал замеров: дата, окружение, FPS p50 и p5, draw calls, треугольники, память до и после
 docs/playtest-log.md  журнал плейтестов владельца: устройство, управление, время, причина смерти, ощущение
 docs/known-issues.md  то, что нельзя поправить числом в константах: что видно, почему, что сделать
-docs/og-todo.md       как снять public/og.png 1200×630
+docs/og-todo.md       как переснять public/og.png 1200×630
 ```
 
 ## Правила
