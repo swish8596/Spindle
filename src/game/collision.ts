@@ -25,7 +25,11 @@ export function isMineCollisionActive(player: PlayerState): boolean {
 }
 
 /** Сдвигает препятствия к игроку и вращает врата */
-export function advanceObstacles(obstacles: readonly Obstacle[], speed: number, dt: number): Obstacle[] {
+export function advanceObstacles(
+  obstacles: readonly Obstacle[],
+  speed: number,
+  dt: number,
+): Obstacle[] {
   return obstacles.map((o) => {
     const moved = { ...o, prevZ: o.z, z: o.z - speed * dt };
     if (moved.kind === 'ring' && moved.gapSpin !== 0) {
@@ -36,13 +40,21 @@ export function advanceObstacles(obstacles: readonly Obstacle[], speed: number, 
 }
 
 /** События для препятствий, пересёкших игрока в этом кадре (по prevZ и z, чтобы большой dt не пропускал их) */
-export function collectCrossings(obstacles: readonly Obstacle[], player: PlayerState): CrossingEvent[] {
+export function collectCrossings(
+  obstacles: readonly Obstacle[],
+  player: PlayerState,
+): CrossingEvent[] {
   const events: CrossingEvent[] = [];
   for (const o of obstacles) {
     if (!(o.prevZ > 0 && o.z <= 0)) continue;
     if (o.kind === 'ring') {
       const margin = gapMargin(player.angle, PLAYER_HALF_WIDTH, o.gapCenter, o.gapWidth);
-      events.push({ kind: 'ring', id: o.id, hit: isWallCollisionActive(player) && margin < 0, margin });
+      events.push({
+        kind: 'ring',
+        id: o.id,
+        hit: isWallCollisionActive(player) && margin < 0,
+        margin,
+      });
     } else {
       events.push({ kind: 'mine', id: o.id, hit: isMineCollisionActive(player) });
     }

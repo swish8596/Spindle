@@ -34,13 +34,22 @@ export function stepPlayer(state: PlayerState, input: PlayerInput, dt: number): 
   const v0 = state.angularVelocity;
   const target = input.axis * MAX_ANGULAR_SPEED;
   const maxDelta = (input.axis !== 0 ? ANGULAR_ACCEL : ANGULAR_DAMPING) * dt;
-  const v1 = clamp(v0 + clamp(target - v0, -maxDelta, maxDelta), -MAX_ANGULAR_SPEED, MAX_ANGULAR_SPEED);
+  const v1 = clamp(
+    v0 + clamp(target - v0, -maxDelta, maxDelta),
+    -MAX_ANGULAR_SPEED,
+    MAX_ANGULAR_SPEED,
+  );
   // интегрируем по средней скорости за шаг: результат почти не зависит от частоты кадров
   const angle = normalizeAngle(state.angle + ((v0 + v1) / 2) * dt);
   return { angle, angularVelocity: v1, flip: null, flipCooldown };
 }
 
-function advanceFlip(state: PlayerState, fromAngle: number, prevElapsed: number, dt: number): PlayerState {
+function advanceFlip(
+  state: PlayerState,
+  fromAngle: number,
+  prevElapsed: number,
+  dt: number,
+): PlayerState {
   const elapsed = prevElapsed + dt;
   if (elapsed >= FLIP_DURATION - TIME_EPSILON) {
     return {

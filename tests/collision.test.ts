@@ -22,7 +22,14 @@ const ring = (o: Partial<Ring> = {}): Ring => ({
   ...o,
 });
 
-const mine = (o: Partial<Mine> = {}): Mine => ({ kind: 'mine', id: 2, z: -1, prevZ: 1, radius: 0.5, ...o });
+const mine = (o: Partial<Mine> = {}): Mine => ({
+  kind: 'mine',
+  id: 2,
+  z: -1,
+  prevZ: 1,
+  radius: 0.5,
+  ...o,
+});
 
 // Игрок в прыжке с заданным прогрессом
 const flying = (progress: number, angle = 0): PlayerState => ({
@@ -102,7 +109,9 @@ describe('collectCrossings', () => {
   });
 
   it('большой dt не даёт пролететь сквозь игрока', () => {
-    expect(collectCrossings([ring({ prevZ: 3, z: -5 })], createPlayer(2))).toMatchObject([{ hit: true }]);
+    expect(collectCrossings([ring({ prevZ: 3, z: -5 })], createPlayer(2))).toMatchObject([
+      { hit: true },
+    ]);
     const moved = advanceObstacles([ring({ z: 3 })], 16, 0.5);
     expect(collectCrossings(moved, createPlayer(2))).toHaveLength(1);
   });
@@ -117,7 +126,9 @@ describe('collectCrossings', () => {
   });
 
   it('мина бьёт только в окне [0.3, 0.7] и не бьёт игрока на стене', () => {
-    expect(collectCrossings([mine()], createPlayer())).toEqual([{ kind: 'mine', id: 2, hit: false }]);
+    expect(collectCrossings([mine()], createPlayer())).toEqual([
+      { kind: 'mine', id: 2, hit: false },
+    ]);
     expect(collectCrossings([mine()], flying(0.5))).toEqual([{ kind: 'mine', id: 2, hit: true }]);
     expect(collectCrossings([mine()], flying(0.2))).toMatchObject([{ hit: false }]);
     expect(collectCrossings([mine()], flying(0.8))).toMatchObject([{ hit: false }]);

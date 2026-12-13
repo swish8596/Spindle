@@ -60,7 +60,9 @@ describe('stepPlayer: вращение', () => {
       }
       expect(s.angularVelocity).toBe(0);
       // огромный шаг тоже не перескакивает ноль
-      expect(stepPlayer({ ...createPlayer(), angularVelocity: v0 }, idle, 5).angularVelocity).toBe(0);
+      expect(stepPlayer({ ...createPlayer(), angularVelocity: v0 }, idle, 5).angularVelocity).toBe(
+        0,
+      );
     }
   });
 
