@@ -28,6 +28,7 @@ import {
   SHOCKWAVE_RADIUS,
   SHOCKWAVE_TIME,
 } from '../game/constants';
+import { flashAllowed } from '../game/flash';
 import { playerPosition } from '../game/player';
 import { feedbackBus } from '../platform/bus';
 import type { WorldRef } from './GameCanvas';
@@ -159,7 +160,10 @@ export function Particles({
     [],
   );
 
-  useFrame((_, delta) => {
+  // время последней вспышки near-miss (с)
+  const lastNear = useRef(-Infinity);
+
+  useFrame(({ clock }, delta) => {
     const s = state;
     const p = pending.current;
 
@@ -167,8 +171,12 @@ export function Particles({
       playerPosition(world.current.player, pos);
       // зимой искры — разноцветное конфетти; осколки удара остаются цвета опасности
       const confetti = winter.value > 0.5;
-      for (; p.near > 0; p.near--)
+      // несколько near-miss подряд дают одну вспышку, и не чаще FLASH_MIN_INTERVAL
+      if (p.near > 0 && flashAllowed(lastNear.current, clock.elapsedTime)) {
+        lastNear.current = clock.elapsedTime;
         burst(s, ACCENT, NEAR_MISS_SPARKS, NEAR_MISS_SPARK_SPEED, confetti);
+      }
+      p.near = 0;
       for (; p.flip > 0; p.flip--) {
         // ровное кольцо в плоскости сечения трубы
         for (let k = 0; k < FLIP_SPARKS; k++) {

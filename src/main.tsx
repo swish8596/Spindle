@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { countListeners, isBench } from './platform/bench';
 
 const search = new URLSearchParams(window.location.search);
@@ -12,6 +13,8 @@ if (!root) throw new Error('Нет элемента #root');
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

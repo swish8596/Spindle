@@ -383,6 +383,8 @@ export const PARTICLE_LIFE_MAX = 0.9;
 
 /** Искры near miss: число и наибольшая скорость (ед./с) */
 export const NEAR_MISS_SPARKS = 24;
+/** Вспышка near-miss не чаще раза за столько секунд: безопасность для глаз, не больше 3 вспышек в секунду */
+export const FLASH_MIN_INTERVAL = 0.25;
 export const NEAR_MISS_SPARK_SPEED = 4;
 
 /** Кольцо искр flip-through: число и скорость разлёта (ед./с) */
