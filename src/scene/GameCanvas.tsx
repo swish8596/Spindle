@@ -2,7 +2,9 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   Fragment,
+  lazy,
   Profiler,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -43,7 +45,7 @@ import { createStorage } from '../platform/storage';
 import { countCommit, isBench } from '../platform/bench';
 import { BENCH_SEED, BenchPanel, BenchProbe, type BenchEls } from './Bench';
 import { CameraRig } from './CameraRig';
-import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
+import type { DebugEls } from './Debug';
 import { Effects } from './Effects';
 import { Mines } from './Mines';
 import { Particles } from './Particles';
@@ -111,6 +113,10 @@ const NO_FEEDBACK: readonly Feedback[] = [];
  * Держит забег в ref и шагает его каждый кадр, не вызывая перерисовку React.
  * world — зеркало run.world для компонентов, которым нужен только мир.
  */
+// панель ?debug грузится отдельным чанком только по запросу и не утяжеляет основной бандл
+const DebugProbe = lazy(() => import('./Debug').then((m) => ({ default: m.DebugProbe })));
+const DebugPanel = lazy(() => import('./Debug').then((m) => ({ default: m.DebugPanel })));
+
 export function useSimulation(bench = false): { run: RunRef; world: WorldRef; sim: SimRef } {
   // seed забега задаёт сцена: логика сама случайность не берёт.
   // В ?bench забег сразу идёт, бессмертен и с фиксированным seed, играет бот
@@ -276,7 +282,11 @@ function Scene({
         <Effects world={world} settings={settings} />
       </Fragment>
       <ContextGuard />
-      {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
+      {debugEls && (
+        <Suspense fallback={null}>
+          <DebugProbe run={run} sim={sim} els={debugEls} />
+        </Suspense>
+      )}
       {benchEls && <BenchProbe els={benchEls} level={level} />}
       {onQualityDrop && <AutoQuality run={run} level={level} onDrop={onQualityDrop} />}
     </>
@@ -336,7 +346,11 @@ export function GameCanvas() {
           />
         </Profiler>
       </Canvas>
-      {debug && <DebugPanel els={debugEls} />}
+      {debug && (
+        <Suspense fallback={null}>
+          <DebugPanel els={debugEls} />
+        </Suspense>
+      )}
       {bench && <BenchPanel els={benchEls} />}
     </div>
   );
