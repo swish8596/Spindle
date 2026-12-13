@@ -10,7 +10,8 @@ export const ZONE_ROOTS = [57, 53, 48, 52] as const;
 export const TEMPO_MIN = 96;
 export const TEMPO_MAX = 142;
 export const CUTOFF_MIN = 400;
-export const CUTOFF_MAX = 3200;
+/** Дрон остаётся тёмным фоном: выше среза пила начинает жужжать и перебивать партию */
+export const CUTOFF_MAX = 1200;
 /** Самая высокая ступень пентатоники для combo: 0..9 — две октавы */
 export const COMBO_NOTE_MAX_DEGREE = 9;
 /** Нота combo звучит на октаву выше корня зоны */
@@ -37,15 +38,16 @@ export const NOISE_BUFFER_SECONDS = 2;
 export const SILENCE = 0.0001;
 
 // --- музыка ---
-export const MUSIC_LEVEL = 0.5;
+export const MUSIC_LEVEL = 0.65;
 export const SCHEDULER_INTERVAL_MS = 25;
 /** Шаг сетки — восьмая: две на долю */
 export const STEPS_PER_BEAT = 2;
-export const DRONE_DETUNE_CENTS = 7;
-export const DRONE_SAW_LEVEL = 0.12;
-export const DRONE_SUB_LEVEL = 0.2;
+/** Малая расстройка: медленное биение без дребезга */
+export const DRONE_DETUNE_CENTS = 3;
+export const DRONE_SAW_LEVEL = 0.04;
+export const DRONE_SUB_LEVEL = 0.12;
 export const DRONE_FADE_IN = 1;
-export const DRONE_FILTER_Q = 2;
+export const DRONE_FILTER_Q = 0.7;
 export const ROOT_GLIDE_TIME = 1.5;
 export const DEATH_CUTOFF = 200;
 export const DEATH_CLOSE_TIME = 0.3;
@@ -56,9 +58,9 @@ export const KICK_DURATION = 0.18;
 export const KICK_LEVEL = 0.7;
 export const HAT_HIGHPASS = 7000;
 export const HAT_DURATION = 0.04;
-export const HAT_LEVEL = 0.15;
+export const HAT_LEVEL = 0.2;
 export const ARP_DURATION = 0.15;
-export const ARP_LEVEL = 0.12;
+export const ARP_LEVEL = 0.22;
 export const ARP_DENSITY_BASE = 0.25;
 export const ARP_DENSITY_SPEED = 0.45;
 export const ARP_DENSITY_TIER = 0.1;
@@ -108,8 +110,8 @@ export const BREAK_FROM = 660;
 export const BREAK_TO = 220;
 export const BREAK_DURATION = 0.2;
 export const BREAK_LEVEL = 0.15;
-export const WIND_BASE = 0.03;
-export const WIND_SPEED = 0.1;
+export const WIND_BASE = 0.02;
+export const WIND_SPEED = 0.05;
 export const WIND_FREQ = 900;
 export const WIND_Q = 0.7;
 export const WIND_PAN = 0.6;

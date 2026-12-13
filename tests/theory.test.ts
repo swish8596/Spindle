@@ -8,6 +8,7 @@ import {
   scheduleBeats,
   tempoFromSpeed,
 } from '../src/audio/theory';
+import { CUTOFF_MAX, CUTOFF_MIN } from '../src/audio/constants';
 import { createRng } from '../src/game/rng';
 
 describe('noteFrequency', () => {
@@ -61,11 +62,11 @@ describe('comboNote', () => {
 
 describe('cutoffForSpeed', () => {
   it('от 400 до 3200, середина — среднее геометрическое', () => {
-    expect(cutoffForSpeed(0)).toBe(400);
-    expect(cutoffForSpeed(1)).toBeCloseTo(3200);
-    expect(cutoffForSpeed(0.5)).toBeCloseTo(Math.sqrt(400 * 3200));
-    expect(cutoffForSpeed(-1)).toBe(400);
-    expect(cutoffForSpeed(5)).toBeCloseTo(3200);
+    expect(cutoffForSpeed(0)).toBe(CUTOFF_MIN);
+    expect(cutoffForSpeed(1)).toBeCloseTo(CUTOFF_MAX);
+    expect(cutoffForSpeed(0.5)).toBeCloseTo(Math.sqrt(CUTOFF_MIN * CUTOFF_MAX));
+    expect(cutoffForSpeed(-1)).toBe(CUTOFF_MIN);
+    expect(cutoffForSpeed(5)).toBeCloseTo(CUTOFF_MAX);
   });
 });
 
