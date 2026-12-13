@@ -75,7 +75,7 @@ export const DUCK_TIME = 0.15;
 
 // --- эффекты ---
 export const PLUCK_DURATION = 0.25;
-export const PLUCK_LEVEL = 0.25;
+export const PLUCK_LEVEL = 0.3;
 export const PLUCK_SINE_LEVEL = 0.6;
 export const TICK_DURATION = 0.015;
 export const TICK_LEVEL = 0.08;

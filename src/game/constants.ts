@@ -228,7 +228,7 @@ export const RING_BAND_LENGTH = 0.4;
 export const RING_SEGMENTS = 96;
 
 /** Ширина светящегося края проёма (рад) */
-export const RING_GAP_EDGE = 0.03;
+export const RING_GAP_EDGE = 0.05;
 
 /** Ширина яркой кромки по внутреннему краю кольца (ед.) */
 export const RING_RIM_WIDTH = 0.12;
