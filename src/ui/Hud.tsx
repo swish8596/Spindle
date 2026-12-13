@@ -83,8 +83,8 @@ export function Hud() {
         <span className="hud-label">{t('best')}</span>
         <span>{best}</span>
       </div>
-      <div ref={ringEl} className="jump-ring" title={t('jumpReady')}>
-        <span aria-hidden="true">↑</span>
+      <div ref={ringEl} className="jump-ring" title={t('jumpReady')} aria-hidden="true">
+        <span>↑</span>
       </div>
     </div>
   );

@@ -6,5 +6,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     include: ['tests/**/*.test.ts'],
+    // тест контраста читает ui.css как текст (?raw); остальной CSS в тестах не нужен
+    css: { include: [/ui\.css/] },
   },
 });

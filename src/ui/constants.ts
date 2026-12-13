@@ -14,3 +14,6 @@ export const POPUP_MS = 900;
 
 /** Сколько всплывающих текстов одновременно; элементы переиспользуются по кругу */
 export const POPUP_POOL = 3;
+
+/** Скрытая aria-live область со счётом и зонами обновляется не чаще этого интервала */
+export const LIVE_REGION_INTERVAL_MS = 2000;

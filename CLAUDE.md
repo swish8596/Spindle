@@ -23,8 +23,9 @@ src/
     bot.ts            программный игрок с задержкой реакции (тест проходимости и ?debug)
     math.ts           clamp, lerp
     scoring.ts        очки: multiplier, applyRingPass, totalScore, тип Feedback
-    run.ts            состояние забега ready → running → dead: createRun, startRun, stepRun, canRestart, runScore
-    store.ts          zustand-стор интерфейса: status, score, combo, multiplier, best, newBest
+    run.ts            состояние забега ready → running → dead: createRun, startRun, stepRun, canRestart, runScore; счётчики bestComboInRun, nearMisses, flipThroughs
+    pause.ts          пауза play → paused → resuming (отсчёт RESUME_COUNTDOWN) → play: pause, requestResume, stepPause, isSimActive
+    store.ts          zustand-стор интерфейса: status, score, combo, multiplier, best, newBest, pause и команды циклу (command: 'menu' | 'restart')
   scene/              3D-сцена на react-three-fiber (труба, камера, игрок, препятствия, эффекты, палитры)
     Player.tsx        веретено игрока внутри вращающейся группы
     Trail.tsx         след-лента игрока (кольцевой буфер сэмплов)
@@ -42,22 +43,36 @@ src/
     Snow.tsx          снегопад зимней темы: Points, один draw call
   input/              ввод
     index.ts          bindInput(el) и readInput(): слияние клавиатуры и тача
-    keyboard.ts       стрелки, A/D, прыжок на пробел, ArrowUp, W
-    touch.ts          Pointer Events: палец тянет ось, свайп вверх или второй палец — прыжок
+    keyboard.ts       стрелки, A/D, прыжок на пробел, ArrowUp, W; M, Esc, Tab и модификаторы не считаются нажатием старта
+    touch.ts          Pointer Events: палец тянет ось, свайп вверх или второй палец — прыжок; touchSettings.sensitivity из настроек
     gestures.ts       чистые функции жестов: touchAxis, isFlipSwipe
   audio/              Web Audio без файлов: все числа в constants.ts
     index.ts          единственный движок audio = createAudioEngine()
     theory.ts         чистая музыкальная математика: noteFrequency, scaleNote, ZONE_ROOTS, tempoFromSpeed, comboNote, cutoffForSpeed, scheduleBeats
-    engine.ts         ленивый AudioContext после жеста, шины music/sfx → master → компрессор, голоса (voice, лимит MAX_VOICES), mute на M, заглушка без Web Audio
+    engine.ts         ленивый AudioContext после жеста, шины music/sfx → master → компрессор, голоса (voice, лимит MAX_VOICES), setVolume/setMuted из настроек, setPaused, stop, заглушка без Web Audio
     music.ts          дрон корня зоны через lowpass, пульс восьмыми (кик, хэт, арпеджио на createRng), риз на смене зоны, закрытие фильтра на смерти
     sfx.ts            эффекты на Feedback, прыжок и приземление, ветер с панорамой по angularVelocity
-  ui/                 экраны и HUD (Hud, StartScreen, GameOver пока временные, до этапа 9)
+  ui/                 интерфейс на DOM и CSS поверх Canvas, корень #ui в App.tsx
+    ui.css            все стили интерфейса; цвета палитры в --accent, --danger, --bg, приглушённые подписи --muted
+    constants.ts      тайминги интерфейса (мс): задержка экрана смерти, набор счёта, баннер, попапы, aria-live
+    strings.ts        словари ru и en, t(key, lang, vars), resolveLang, formatShareText
+    settingsStore.ts  zustand-стор настроек (useSettings, open), bindSettings применяет их к звуку, тачу, анимации и языку, M — звук; useLang, useT
+    live.ts           ссылка на текущий RunState для DOM-обновлений в requestAnimationFrame (пишет только useSimulation)
+    useDialog.ts      модальное окно: фокус внутрь (data-autofocus), ловушка Tab, Esc, возврат фокуса
+    StartScreen.tsx   название, подсказки управления по устройству, рекорд, кнопка настроек
+    Hud.tsx           дистанция, счёт, рекорд, множитель и точки комбо, кольцо перезарядки прыжка
+    Popups.tsx        пул всплывающих текстов NEAR MISS, FLIP, COMBO LOST и баннер зоны
+    LiveRegion.tsx    скрытая aria-live область со счётом и зонами
+    GameOver.tsx      экран смерти в нижней части: счёт, рекорд, статистика, «Ещё раз», копирование результата
+    Pause.tsx         кнопка паузы, панель паузы, отсчёт; пауза по Esc, P, кнопке, blur и скрытию вкладки
+    Settings.tsx      окно настроек и SettingsButton
     theme.ts          zustand-стор выбранной темы, запоминается в localStorage (spindle:theme)
-    ThemePicker.tsx   кнопки выбора темы на стартовом экране и после смерти
+    ThemePicker.tsx   кнопки выбора темы в окне настроек
   platform/           localStorage, качество графики, определение устройства
-    quality.ts        уровни high | medium | low из ?quality, settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines
-    device.ts         prefersReducedMotion
-    storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadAudio/saveAudio ({ volume, muted }) по spindle:audio, ошибки хранилища глушатся
+    quality.ts        уровни high | medium | low: qualityFromSearch(search, setting) — ?quality важнее настройки, auto пока = high; settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines
+    device.ts         prefersReducedMotion (система или настройка игрока), isTouchDevice
+    settings.ts       Settings { volume, muted, quality, reducedMotion, touchSensitivity, language }, validateSettings никогда не бросает, loadSettings переносит старый spindle:audio
+    storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadSettings/saveSettings по spindle:settings, loadAudio только для переноса старого spindle:audio, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
 tests/                тесты vitest
 ```
@@ -78,6 +93,11 @@ tests/                тесты vitest
 - Feedback: строки для проходов колец (`near-miss`, `flip-through`, `safe-pass`, `combo-break`) и объекты `{ kind: 'hit', cause: 'ring' | 'mine' }`, `{ kind: 'zone', index, name }` при смене зоны.
 - Игровой цикл: `useSimulation` держит RunState в ref, шлёт Feedback в `feedbackBus` и вызывает `useGame.sync`, который обновляет стор только при смене целой части счёта, combo или статуса. Рекорд определяет стор в момент смерти, сцена только сохраняет его. Seed (`Date.now()`) задаёт сцена, в `src/game/` его нет.
 - Цвета: материалы не создают свои Color, а берут объекты из PaletteController (uniform `{ value: colors.accent }` или `material.color = colors.accent`). Палитра следует за темой из `useTheme` и `run.zoneIndex % 4`, поэтому при рестарте возвращается к первой зоне темы. Новая тема — запись в THEMES с 4 палитрами; тесты контраста проверяют все темы. Тема с `winter: true` включает зимний декор: контроллер плавно ведёт общий uniform `winter` 0..1, шейдеры по нему рисуют гирлянды на стенах, кольца-леденцы с огоньками, мины-ёлочные шары; при нём же идут снегопад и конфетти из искр. Огоньки мерцают медленнее 3 Гц, при reduced motion горят ровно, снега нет. Контраст accent и danger к bg по WCAG не меньше 4.5.
+- Интерфейс: только DOM и CSS из `src/ui/ui.css`, без UI-библиотек и внешних шрифтов, шрифт ui-monospace, цифры tabular-nums. Корень `#ui` с pointer-events: none, события получают только кнопки, поля и панели; игровое управление интерфейс не перекрывает. Отступы через env(safe-area-inset-*), размеры шрифтов через clamp(), раскладка от 320 px. Все тексты через `t()` из strings.ts, у ru и en одинаковые ключи. Числа интерфейса — в `src/ui/constants.ts`.
+- DOM-обновления: часто меняющиеся значения (дистанция, счёт в HUD, кольцо перезарядки, набор счёта) пишутся через textContent и style.setProperty в requestAnimationFrame из `live.run`, а не через setState; пишется только изменившееся. Всплывающие тексты — пул из POPUP_POOL элементов, анимация перезапускается сменой класса. Цвета палитры попадают в CSS через колбэк PaletteController только во время перехода.
+- Пауза: машина в `game/pause.ts`, состояние в сторе. Пока `isSimActive` ложно, мир не шагает, а прочитанный ввод выбрасывается; во время отсчёта звук молчит (`audio.setPaused`). Интерфейс управляет циклом только через стор: pauseGame, resumeGame, exitToMenu, restart.
+- Настройки: единственный источник — `useSettings`, каждое изменение проходит validateSettings, сохраняется в spindle:settings и применяется без перезагрузки через bindSettings. Смена качества или анимации пересоздаёт визуальные компоненты сцены по key, забег в useSimulation не сбрасывается. Пока окно настроек открыто, нажатия не запускают забег.
+- Доступность: модальные окна через useDialog (role=dialog, aria-modal, фокус внутрь и обратно, Tab не выходит, Esc закрывает), видимое кольцо :focus-visible, aria-label у иконок. aria-live область обновляется не чаще LIVE_REGION_INTERVAL_MS. Метка `data-reduced-motion` на `<html>` (система или настройка) оставляет в интерфейсе только плавное появление и исчезание. Состояния не передаются только цветом. Контраст текста, подписей, accent и danger к панели во всех палитрах не ниже 4.5 (tests/uiContrast.test.ts читает ui.css).
 - Качество: всё, что зависит от мощности (dpr, постобработка, размер пулов), читается из `settingsFor`, а не из констант.
 - Безопасность для глаз: никаких полноэкранных вспышек ярче 25% и чаще 3 раз в секунду. При prefers-reduced-motion нет тряски, всплесков FOV, хроматической аберрации и волн зон, скоростные линии стоят и тусклы, частиц вдвое меньше.
 - Туннель берёт uBeat = (1 − audio.getBeatPhase())³ · BEAT_PULSE каждый кадр; без музыки фаза 1, uBeat 0.
@@ -107,6 +127,6 @@ npm run typecheck   # tsc --noEmit
 - [x] 6. Мины, врата и зоны
 - [x] 7. Визуал
 - [x] 8. Звук
-- [ ] 9. Интерфейс
+- [x] 9. Интерфейс
 - [ ] 10. Мобильные и оптимизация
 - [ ] 11. Баланс и деплой

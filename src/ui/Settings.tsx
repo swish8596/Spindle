@@ -1,11 +1,12 @@
 // Окно настроек: любое изменение сразу сохраняется и применяется (см. bindSettings).
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { TOUCH_SENSITIVITY_MAX, TOUCH_SENSITIVITY_MIN } from '../game/constants';
 import { useGame } from '../game/store';
 import type { Settings as SettingsValues } from '../platform/settings';
 import { createStorage } from '../platform/storage';
 import { useSettings, useT } from './settingsStore';
 import { ThemePicker } from './ThemePicker';
+import { useDialog } from './useDialog';
 
 const storage = createStorage();
 
@@ -36,13 +37,8 @@ function Dialog() {
   const close = () => useSettings.getState().setOpen(false);
   const [resetStep, setResetStep] = useState<'idle' | 'confirm' | 'done'>('idle');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') useSettings.getState().setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  const dialog = useRef<HTMLDivElement>(null);
+  useDialog(dialog, close);
 
   const resetBest = () => {
     storage.saveBest(0);
@@ -74,6 +70,7 @@ function Dialog() {
   return (
     <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div
+        ref={dialog}
         className="panel modal fade-in"
         role="dialog"
         aria-modal="true"
@@ -99,7 +96,7 @@ function Dialog() {
             max={1}
             step={0.05}
             value={s.volume}
-            autoFocus
+            data-autofocus
             onChange={(e) => update({ volume: Number(e.target.value) })}
           />
         </div>

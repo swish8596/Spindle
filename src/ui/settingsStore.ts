@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { audio } from '../audio';
 import { touchSettings } from '../input/touch';
-import { setReducedMotionForced } from '../platform/device';
+import { prefersReducedMotion, setReducedMotionForced } from '../platform/device';
 import { loadSettings, validateSettings, type Settings } from '../platform/settings';
 import { createStorage } from '../platform/storage';
 import { resolveLang, t, type Lang, type StringKey } from './strings';
@@ -38,7 +38,8 @@ function apply(s: Settings): void {
   setReducedMotionForced(s.reducedMotion === 'on');
   const root = document.documentElement;
   root.lang = resolveLang(s.language, navigator.language);
-  root.toggleAttribute('data-reduced-motion', s.reducedMotion === 'on');
+  // одна метка для CSS: системная настройка или настройка игрока
+  root.toggleAttribute('data-reduced-motion', prefersReducedMotion());
 }
 
 /** Применяет настройки сейчас и при каждом изменении, M переключает звук; возвращает отписку */
@@ -52,10 +53,14 @@ export function bindSettings(): () => void {
     const { settings, update } = useSettings.getState();
     update({ muted: !settings.muted });
   };
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const onMedia = () => apply(useSettings.getState().settings);
   window.addEventListener('keydown', onKey);
+  media.addEventListener('change', onMedia);
   return () => {
     unsubscribe();
     window.removeEventListener('keydown', onKey);
+    media.removeEventListener('change', onMedia);
   };
 }
 

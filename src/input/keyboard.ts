@@ -3,8 +3,21 @@
 const LEFT = new Set(['ArrowLeft', 'KeyA']);
 const RIGHT = new Set(['ArrowRight', 'KeyD']);
 const FLIP = new Set(['Space', 'ArrowUp', 'KeyW']);
-// не засчитываются как «любая клавиша» для старта и рестарта
-const NOT_PRESS = new Set(['KeyM', 'Escape']);
+// не засчитываются как «любая клавиша» для старта и рестарта: звук, окна, навигация по интерфейсу
+const NOT_PRESS = new Set([
+  'KeyM',
+  'Escape',
+  'Tab',
+  'ShiftLeft',
+  'ShiftRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight',
+]);
+const BUTTON_KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
 // не даём им прокручивать страницу и двигать ползунок debug-панели
 const PREVENT = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
@@ -20,16 +33,11 @@ export function bindKeyboard(): () => void {
     keyboard.axis = (right ? 1 : 0) - (left ? 1 : 0);
   };
   const onDown = (e: KeyboardEvent) => {
-    // клавиши на кнопке, ползунке или списке интерфейса управляют им, а не игрой
+    // ползунок и список интерфейса забирают все клавиши, кнопка в фокусе — только свои Space и Enter
     const t = e.target;
-    if (
-      t instanceof HTMLButtonElement ||
-      t instanceof HTMLInputElement ||
-      t instanceof HTMLSelectElement
-    )
-      return;
+    if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement) return;
+    if (t instanceof HTMLButtonElement && BUTTON_KEYS.has(e.code)) return;
     if (PREVENT.has(e.code)) e.preventDefault();
-    // M — звук, Esc — пауза и закрытие окон, а не старт забега
     if (!e.repeat && !NOT_PRESS.has(e.code)) keyboard.press = true;
     if (FLIP.has(e.code) && !e.repeat) keyboard.flip = true;
     if (LEFT.has(e.code) || RIGHT.has(e.code)) {

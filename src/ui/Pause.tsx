@@ -1,9 +1,10 @@
 // Пауза: кнопка в углу во время бега, панель с действиями и обратный отсчёт 3, 2, 1.
 // Пауза включается по Esc, P, кнопке, а также при уходе со вкладки и потере фокуса окна.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useGame } from '../game/store';
 import { SettingsButton } from './Settings';
 import { useSettings, useT } from './settingsStore';
+import { useDialog } from './useDialog';
 
 const PAUSE_KEYS = new Set(['Escape', 'KeyP']);
 
@@ -37,7 +38,7 @@ export function Pause() {
   const status = useGame((s) => s.status);
   const mode = useGame((s) => s.pause.mode);
   const count = useGame((s) => Math.ceil(s.pause.countdown));
-  const { pauseGame, resumeGame, exitToMenu } = useGame.getState();
+  const { pauseGame } = useGame.getState();
   if (status !== 'running') return null;
 
   if (mode === 'play')
@@ -55,14 +56,29 @@ export function Pause() {
       </div>
     );
 
+  return <PausePanel />;
+}
+
+function PausePanel() {
+  const t = useT();
+  const { resumeGame, exitToMenu } = useGame.getState();
+  const panel = useRef<HTMLDivElement>(null);
+  // Esc здесь обрабатывает usePauseTriggers: он запускает отсчёт
+  useDialog(panel);
   return (
     <div className="center">
-      <div className="panel fade-in" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div
+        ref={panel}
+        className="panel fade-in"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pause-title"
+      >
         <h2 id="pause-title" className="panel-title">
           {t('pause')}
         </h2>
         <div className="stack">
-          <button type="button" className="btn btn-primary" autoFocus onClick={resumeGame}>
+          <button type="button" className="btn btn-primary" data-autofocus onClick={resumeGame}>
             {t('resume')}
           </button>
           <SettingsButton variant="text" />

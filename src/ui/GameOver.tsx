@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { zoneAt } from '../game/difficulty';
 import { useGame } from '../game/store';
+import { prefersReducedMotion } from '../platform/device';
 import { GAME_OVER_DELAY_MS, SCORE_COUNT_MS } from './constants';
 import { live } from './live';
 import { useLang, useT } from './settingsStore';
@@ -47,8 +48,12 @@ function Panel() {
   const [copyMsg, setCopyMsg] = useState('');
   const scoreEl = useRef<HTMLSpanElement>(null);
 
-  // набор счёта от 0 с замедлением к концу
+  // набор счёта от 0 с замедлением к концу; при уменьшенной анимации сразу итог
   useEffect(() => {
+    if (prefersReducedMotion()) {
+      if (scoreEl.current) scoreEl.current.textContent = String(stats.score);
+      return;
+    }
     const start = performance.now();
     let id = 0;
     const frame = (now: number) => {
