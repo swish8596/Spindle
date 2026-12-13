@@ -41,7 +41,11 @@ const fragmentShader = /* glsl */ `
   uniform float uLineWidth;
   uniform float uFogNear;
   uniform float uFogFar;
+  // доля бита музыки 0..1, слегка поднимает яркость линий; задаёт звук (этап 8)
+  uniform float uBeat;
 
+  // насколько бит поднимает яркость линий
+  const float BEAT_BOOST = 0.35;
   // яркость продольных линий относительно кольцевых
   const float LONG_LINE_BRIGHTNESS = 0.55;
   // яркость стены вблизи камеры относительно её цвета
@@ -62,7 +66,8 @@ const fragmentShader = /* glsl */ `
   void main() {
     float ring = gridLine(vGrid.y);
     float longLine = gridLine(vGrid.x) * LONG_LINE_BRIGHTNESS;
-    vec3 col = mix(uWall * WALL_BRIGHTNESS, uAccent, max(ring, longLine));
+    float line = min(1.0, max(ring, longLine) * (1.0 + BEAT_BOOST * uBeat));
+    vec3 col = mix(uWall * WALL_BRIGHTNESS, uAccent, line);
     float fog = smoothstep(uFogNear, uFogFar, vDepth);
     gl_FragColor = vec4(mix(col, uBg, sqrt(fog)), 1.0);
     // цвета палитры в линейном пространстве: переводим в выходное, как у фона сцены
@@ -99,6 +104,7 @@ export function Tunnel({ world, colors }: { world: WorldRef; colors: PaletteColo
           uLineWidth: { value: TUNNEL_LINE_WIDTH },
           uFogNear: { value: TUNNEL_FOG_NEAR },
           uFogFar: { value: TUNNEL_FOG_FAR },
+          uBeat: { value: 0 },
           // ссылки на общие цвета: смена палитры видна без пересоздания материала
           uBg: { value: colors.bg },
           uWall: { value: colors.wall },

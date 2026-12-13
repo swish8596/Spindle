@@ -359,6 +359,9 @@ export const ZONE_WAVE_TIME = 0.6;
 export const ZONE_WAVE_LENGTH = 1.5;
 export const ZONE_WAVE_OPACITY = 0.9;
 
+/** Старт волны зоны впереди камеры: у самой камеры кольцо заняло бы края экрана целиком (ед.) */
+export const ZONE_WAVE_START_AHEAD = 8;
+
 /** Всплеск обзора при смене зоны: прибавка к FOV (градусы) и время туда и обратно (с) */
 export const ZONE_FOV_BOOST = 6;
 export const ZONE_FOV_TIME = 0.6;
@@ -384,3 +387,6 @@ export const HIT_SHARD_SPEED = 9;
 export const SHOCKWAVE_TIME = 0.4;
 export const SHOCKWAVE_RADIUS = 4;
 export const SHOCKWAVE_OPACITY = 0.8;
+
+/** Прозрачность неподвижных скоростных линий при prefers-reduced-motion */
+export const SPEED_LINE_REDUCED_OPACITY = 0.06;

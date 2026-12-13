@@ -17,11 +17,13 @@ import {
   SPEED_LINE_LENGTH,
   SPEED_LINE_OPACITY_MAX,
   SPEED_LINE_OPACITY_MIN,
+  SPEED_LINE_REDUCED_OPACITY,
   SPEED_LINE_SPAN,
   SPEED_LINE_WIDTH,
   TUBE_RADIUS,
 } from '../game/constants';
 import { speedRatio } from '../game/world';
+import { prefersReducedMotion } from '../platform/device';
 import type { WorldRef } from './GameCanvas';
 import type { PaletteColors } from './paletteController';
 
@@ -47,6 +49,7 @@ export function SpeedLines({
   colors: PaletteColors;
   count: number;
 }) {
+  const reducedMotion = useMemo(prefersReducedMotion, []);
   const { mesh, material, angles, zs } = useMemo(() => {
     // плоскость вдоль оси трубы, нормаль +Y: у дна смотрит на ось
     const geometry = new PlaneGeometry(SPEED_LINE_WIDTH, SPEED_LINE_LENGTH).rotateX(-Math.PI / 2);
@@ -80,6 +83,11 @@ export function SpeedLines({
   );
 
   useFrame((_, delta) => {
+    // при reduced motion линии стоят на месте и едва видны
+    if (reducedMotion) {
+      material.opacity = SPEED_LINE_REDUCED_OPACITY;
+      return;
+    }
     const w = world.current;
     const ratio = speedRatio(w.speed);
     material.opacity =

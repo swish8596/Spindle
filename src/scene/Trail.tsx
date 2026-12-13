@@ -110,7 +110,5 @@ export function Trail({ world, colors }: { world: WorldRef; colors: PaletteColor
     geometry.attributes.position!.needsUpdate = true;
   });
 
-  return (
-    <mesh geometry={geometry} material={material} frustumCulled={false} />
-  );
+  return <mesh geometry={geometry} material={material} frustumCulled={false} />;
 }

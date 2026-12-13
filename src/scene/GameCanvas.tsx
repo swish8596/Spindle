@@ -11,6 +11,7 @@ import { useGame, type GameSnapshot } from '../game/store';
 import type { WorldState } from '../game/world';
 import { bindInput, readInput, readPress } from '../input';
 import { feedbackBus } from '../platform/bus';
+import { prefersReducedMotion } from '../platform/device';
 import { qualityFromSearch, settingsFor, type QualitySettings } from '../platform/quality';
 import { createStorage } from '../platform/storage';
 import { CameraRig } from './CameraRig';
@@ -115,6 +116,11 @@ function Scene({
     palette.update(run.current.zoneIndex % PALETTES.length, delta);
   });
   const { colors } = palette;
+  // при reduced motion частиц вдвое меньше
+  const particles = useMemo(
+    () => (prefersReducedMotion() ? Math.floor(settings.particles / 2) : settings.particles),
+    [settings],
+  );
 
   return (
     <>
@@ -128,7 +134,7 @@ function Scene({
         <Mines world={world} colors={colors} />
         <Trail world={world} colors={colors} />
         <Player world={world} colors={colors} />
-        <Particles world={world} colors={colors} count={settings.particles} />
+        <Particles world={world} colors={colors} count={particles} />
       </group>
       <ZoneWave colors={colors} />
       <Effects world={world} settings={settings} />

@@ -10,9 +10,11 @@ import {
   ZONE_WAVE_LENGTH,
   ZONE_WAVE_OPACITY,
   ZONE_WAVE_SPEED,
+  ZONE_WAVE_START_AHEAD,
   ZONE_WAVE_TIME,
 } from '../game/constants';
 import { feedbackBus } from '../platform/bus';
+import { prefersReducedMotion } from '../platform/device';
 import type { PaletteColors } from './paletteController';
 
 // чуть внутри стенки, чтобы не спорить с ней по глубине
@@ -52,20 +54,20 @@ export function ZoneWave({ colors }: { colors: PaletteColors }) {
     [mesh],
   );
 
-  useEffect(
-    () =>
-      feedbackBus.on((f) => {
-        if (typeof f === 'object' && f.kind === 'zone') age.current = 0;
-      }),
-    [],
-  );
+  useEffect(() => {
+    // при reduced motion волн нет: без подписки волна не запускается
+    if (prefersReducedMotion()) return;
+    return feedbackBus.on((f) => {
+      if (typeof f === 'object' && f.kind === 'zone') age.current = 0;
+    });
+  }, []);
 
   useFrame((_, delta) => {
     age.current += delta;
     const k = age.current / ZONE_WAVE_TIME;
     mesh.visible = k < 1;
     if (!mesh.visible) return;
-    mesh.position.z = CAMERA_Z - ZONE_WAVE_SPEED * age.current;
+    mesh.position.z = CAMERA_Z - ZONE_WAVE_START_AHEAD - ZONE_WAVE_SPEED * age.current;
     mesh.material.opacity = ZONE_WAVE_OPACITY * (1 - k);
   });
 

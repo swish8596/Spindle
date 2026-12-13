@@ -18,7 +18,14 @@ export interface QualitySettings {
 
 const SETTINGS: Record<QualityLevel, QualitySettings> = {
   high: { dprMax: 2, bloom: true, vignette: true, chroma: true, particles: 200, speedLines: 80 },
-  medium: { dprMax: 1.5, bloom: true, vignette: true, chroma: false, particles: 100, speedLines: 50 },
+  medium: {
+    dprMax: 1.5,
+    bloom: true,
+    vignette: true,
+    chroma: false,
+    particles: 100,
+    speedLines: 50,
+  },
   low: { dprMax: 1, bloom: false, vignette: false, chroma: false, particles: 40, speedLines: 24 },
 };
 
