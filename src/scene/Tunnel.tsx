@@ -17,6 +17,8 @@ import {
   WALL_BULB_RADIUS,
   WALL_BULB_SHARE,
 } from '../game/constants';
+import { audio } from '../audio';
+import { BEAT_PULSE } from '../audio/constants';
 import { prefersReducedMotion } from '../platform/device';
 import { FESTIVE_GLSL } from './festive';
 import type { WorldRef } from './GameCanvas';
@@ -169,6 +171,7 @@ export function Tunnel({
     material.uniforms.uScroll!.value = d % TUNNEL_RING_SPACING;
     material.uniforms.uScrollCell!.value = Math.floor(d / TUNNEL_RING_SPACING) % CELL_WRAP;
     material.uniforms.uTime!.value = clock.elapsedTime;
+    material.uniforms.uBeat!.value = (1 - audio.getBeatPhase()) ** 3 * BEAT_PULSE;
   });
 
   return <mesh geometry={geometry} material={material} frustumCulled={false} />;

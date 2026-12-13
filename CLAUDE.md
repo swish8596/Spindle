@@ -45,14 +45,19 @@ src/
     keyboard.ts       стрелки, A/D, прыжок на пробел, ArrowUp, W
     touch.ts          Pointer Events: палец тянет ось, свайп вверх или второй палец — прыжок
     gestures.ts       чистые функции жестов: touchAxis, isFlipSwipe
-  audio/              Web Audio: движок, процедурная музыка, эффекты, теория
+  audio/              Web Audio без файлов: все числа в constants.ts
+    index.ts          единственный движок audio = createAudioEngine()
+    theory.ts         чистая музыкальная математика: noteFrequency, scaleNote, ZONE_ROOTS, tempoFromSpeed, comboNote, cutoffForSpeed, scheduleBeats
+    engine.ts         ленивый AudioContext после жеста, шины music/sfx → master → компрессор, голоса (voice, лимит MAX_VOICES), mute на M, заглушка без Web Audio
+    music.ts          дрон корня зоны через lowpass, пульс восьмыми (кик, хэт, арпеджио на createRng), риз на смене зоны, закрытие фильтра на смерти
+    sfx.ts            эффекты на Feedback, прыжок и приземление, ветер с панорамой по angularVelocity
   ui/                 экраны и HUD (Hud, StartScreen, GameOver пока временные, до этапа 9)
     theme.ts          zustand-стор выбранной темы, запоминается в localStorage (spindle:theme)
     ThemePicker.tsx   кнопки выбора темы на стартовом экране и после смерти
   platform/           localStorage, качество графики, определение устройства
     quality.ts        уровни high | medium | low из ?quality, settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines
     device.ts         prefersReducedMotion
-    storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, ошибки хранилища глушатся
+    storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, loadAudio/saveAudio ({ volume, muted }) по spindle:audio, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
 tests/                тесты vitest
 ```
@@ -75,7 +80,8 @@ tests/                тесты vitest
 - Цвета: материалы не создают свои Color, а берут объекты из PaletteController (uniform `{ value: colors.accent }` или `material.color = colors.accent`). Палитра следует за темой из `useTheme` и `run.zoneIndex % 4`, поэтому при рестарте возвращается к первой зоне темы. Новая тема — запись в THEMES с 4 палитрами; тесты контраста проверяют все темы. Тема с `winter: true` включает зимний декор: контроллер плавно ведёт общий uniform `winter` 0..1, шейдеры по нему рисуют гирлянды на стенах, кольца-леденцы с огоньками, мины-ёлочные шары; при нём же идут снегопад и конфетти из искр. Огоньки мерцают медленнее 3 Гц, при reduced motion горят ровно, снега нет. Контраст accent и danger к bg по WCAG не меньше 4.5.
 - Качество: всё, что зависит от мощности (dpr, постобработка, размер пулов), читается из `settingsFor`, а не из констант.
 - Безопасность для глаз: никаких полноэкранных вспышек ярче 25% и чаще 3 раз в секунду. При prefers-reduced-motion нет тряски, всплесков FOV, хроматической аберрации и волн зон, скоростные линии стоят и тусклы, частиц вдвое меньше.
-- Туннель принимает uniform uBeat (0..1) для пульса линий под музыку; пока 0.
+- Туннель берёт uBeat = (1 − audio.getBeatPhase())³ · BEAT_PULSE каждый кадр; без музыки фаза 1, uBeat 0.
+- Звук: только Web Audio, никаких аудиофайлов. AudioContext создаётся только в обработчике жеста (keydown/pointerdown на window, capture), музыка стартует на startRun. Цепочка: musicBus и sfxBus → master → DynamicsCompressor → destination. Сцена подписывает `audio.feedback(f, combo)` на feedbackBus (feedback рассылается после записи run.current, чтобы combo был свежим), а прыжок и приземление звук замечает сам по смене `player.flip`. `audio.update(speedRatio, angularVelocity)` в кадре меняет параметры только через setTargetAtTime и не создаёт нод; новые ноды появляются лишь на события и в планировщике долей (setInterval, lookahead). Каждый звук — голос `core.voice` с fade FADE на входе и выходе, по onended все его ноды отключаются; голосов не больше MAX_VOICES, low-приоритет пропускается раньше. Пока контекст не running (mute, скрытая вкладка), голоса не создаются. Любая ошибка звука глушится: без AudioContext движок — заглушка с теми же методами.
 - После каждой задачи запускать lint, typecheck, test, build и чинить всё, что упало.
 - Визуальные изменения делать маленькими шагами, коммиты мелкие, сообщения на русском в формате «этап N: что сделано».
 
@@ -100,7 +106,7 @@ npm run typecheck   # tsc --noEmit
 - [x] 5. Игровой цикл и очки
 - [x] 6. Мины, врата и зоны
 - [x] 7. Визуал
-- [ ] 8. Звук
+- [x] 8. Звук
 - [ ] 9. Интерфейс
 - [ ] 10. Мобильные и оптимизация
 - [ ] 11. Баланс и деплой

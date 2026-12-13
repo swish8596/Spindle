@@ -2,13 +2,23 @@
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import type { Group } from 'three';
+import { audio } from '../audio';
 import { CAMERA_FOV, MAX_FRAME_DT } from '../game/constants';
 import { createBot, stepBot, type BotState } from '../game/bot';
 import { stepFlipBuffer } from '../game/inputBuffer';
 import { canFlip } from '../game/player';
-import { canRestart, createRun, runScore, startRun, stepRun, type RunState } from '../game/run';
+import {
+  canRestart,
+  createRun,
+  runScore,
+  startRun,
+  stepRun,
+  type RunState,
+  type RunStatus,
+} from '../game/run';
+import type { Feedback } from '../game/scoring';
 import { useGame, type GameSnapshot } from '../game/store';
-import type { WorldState } from '../game/world';
+import { speedRatio, type WorldState } from '../game/world';
 import { bindInput, readInput, readPress } from '../input';
 import { feedbackBus } from '../platform/bus';
 import { prefersReducedMotion } from '../platform/device';
@@ -40,6 +50,7 @@ export interface SimState {
 export type SimRef = MutableRefObject<SimState>;
 
 const storage = createStorage();
+const NO_FEEDBACK: readonly Feedback[] = [];
 
 /**
  * Держит забег в ref и шагает его каждый кадр, не вызывая перерисовку React.
@@ -69,6 +80,7 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
     const press = readPress();
     const s = sim.current;
     let r = run.current;
+    let feedback = NO_FEEDBACK;
     if (press && (r.status === 'ready' || canRestart(r))) {
       // в кадре старта мир не шагает: та же клавиша не должна стать прыжком
       r = startRun(r.status === 'ready' ? r : createRun(Date.now()));
@@ -84,12 +96,14 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
       }
       const step = stepRun(r, input, dt);
       r = step.run;
-      for (const f of step.feedback) feedbackBus.emit(f);
+      feedback = step.feedback;
     } else {
       r = stepRun(r, input, dt).run;
     }
     run.current = r;
     world.current = r.world;
+    // после записи run: подписчики (нота near-miss) читают уже обновлённый combo
+    for (const f of feedback) feedbackBus.emit(f);
 
     const snap = snapshot.current;
     snap.status = r.status;
@@ -120,6 +134,25 @@ function Scene({
     palette.update(theme, run.current.zoneIndex % THEMES[theme]!.zones.length, delta);
   });
   const { colors, winter } = palette;
+
+  // звук: события забега, старт музыки, прыжок и приземление по смене player.flip
+  useEffect(() => feedbackBus.on((f) => audio.feedback(f, run.current.combo)), [run]);
+  const heard = useRef<{ status: RunStatus; flip: boolean }>({ status: 'ready', flip: false });
+  useFrame(() => {
+    const r = run.current;
+    const p = r.world.player;
+    const h = heard.current;
+    const flip = p.flip !== null;
+    if (r.status === 'running') {
+      // забег стартует только по нажатию, поэтому контекст уже разблокирован жестом
+      if (h.status !== 'running') audio.start(r.world.spawner.rngState);
+      else if (flip && !h.flip) audio.flip();
+      else if (!flip && h.flip) audio.land();
+    }
+    h.status = r.status;
+    h.flip = flip;
+    audio.update(speedRatio(r.world.speed), p.angularVelocity);
+  });
   // при reduced motion частиц вдвое меньше
   const particles = useMemo(
     () => (prefersReducedMotion() ? Math.floor(settings.particles / 2) : settings.particles),
@@ -154,6 +187,7 @@ export function GameCanvas() {
   const debugEls = useRef<DebugEls>({ text: null, bot: null });
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => (container.current ? bindInput(container.current) : undefined), []);
+  useEffect(() => audio.bind(), []);
 
   return (
     <div

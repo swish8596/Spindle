@@ -21,7 +21,8 @@ export function bindKeyboard(): () => void {
     // клавиши на кнопке интерфейса (выбор темы) нажимают её, а не управляют игрой
     if (e.target instanceof HTMLButtonElement) return;
     if (PREVENT.has(e.code)) e.preventDefault();
-    if (!e.repeat) keyboard.press = true;
+    // M — звук, а не старт забега
+    if (!e.repeat && e.code !== 'KeyM') keyboard.press = true;
     if (FLIP.has(e.code) && !e.repeat) keyboard.flip = true;
     if (LEFT.has(e.code) || RIGHT.has(e.code)) {
       pressed.add(e.code);

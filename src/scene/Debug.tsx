@@ -1,6 +1,7 @@
 // Режим ?debug: FPS, draw calls, скорость, сложность, зона, препятствия, статус и счёт забега, бот.
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
+import { audio } from '../audio';
 import { createBot } from '../game/bot';
 import { difficultyAt, zoneAt } from '../game/difficulty';
 import { runScore } from '../game/run';
@@ -107,6 +108,7 @@ export function DebugProbe({
       else if (o.gapSpin !== 0) gates++;
       else rings++;
     }
+    const sound = audio.debug();
     text.textContent =
       `FPS    ${Math.round(a.frames / a.time)}\n` +
       `calls  ${calls.current}\n` +
@@ -118,7 +120,8 @@ export function DebugProbe({
       `mine deaths ${mineDeaths.current}\n` +
       `status ${r.status}\n` +
       `score  ${runScore(r)}\n` +
-      `combo  ${r.combo} (max ${r.bestComboInRun})`;
+      `combo  ${r.combo} (max ${r.bestComboInRun})\n` +
+      `audio  ${sound.state}${sound.muted ? ' muted' : ''}  voices ${sound.voices}`;
     a.frames = 0;
     a.time = 0;
   });
