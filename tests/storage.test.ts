@@ -57,4 +57,35 @@ describe('createStorage', () => {
     backend.data.set('spindle:best', raw);
     expect(createStorage(backend).loadBest()).toBe(0);
   });
+
+  it('пишет и читает звук по ключу spindle:audio', () => {
+    const backend = memory();
+    const s = createStorage(backend);
+    expect(s.loadAudio()).toBeNull();
+    s.saveAudio({ volume: 0.5, muted: true });
+    expect(JSON.parse(backend.data.get('spindle:audio')!)).toEqual({ volume: 0.5, muted: true });
+    expect(s.loadAudio()).toEqual({ volume: 0.5, muted: true });
+  });
+
+  it.each([
+    '{',
+    '5',
+    'null',
+    '{"volume":"1","muted":false}',
+    '{"volume":1}',
+    '{"volume":NaN,"muted":true}',
+  ])('повреждённый звук %j даёт null', (raw) => {
+    const backend = memory();
+    backend.data.set('spindle:audio', raw);
+    expect(createStorage(backend).loadAudio()).toBeNull();
+  });
+
+  it('громкость зажимается в 0..1, бросающий backend не ломает звук', () => {
+    const backend = memory();
+    backend.data.set('spindle:audio', '{"volume":3,"muted":false}');
+    expect(createStorage(backend).loadAudio()).toEqual({ volume: 1, muted: false });
+    const s = createStorage(throwing);
+    expect(() => s.saveAudio({ volume: 1, muted: false })).not.toThrow();
+    expect(s.loadAudio()).toBeNull();
+  });
 });
