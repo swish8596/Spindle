@@ -16,6 +16,29 @@ function toColors(p: Palette): PaletteColors {
   };
 }
 
+const hslA = { h: 0, s: 0, l: 0 };
+const hslB = { h: 0, s: 0, l: 0 };
+
+/**
+ * Смешение по оттенку кратчайшей дугой. Смешение RGB проводит голубой в оранжевый
+ * через почти белый серый, а здесь насыщенность и яркость меняются плавно.
+ */
+export function lerpColorHsl(out: Color, a: Color, b: Color, t: number): Color {
+  a.getHSL(hslA);
+  b.getHSL(hslB);
+  // у серого оттенок не определён: берётся оттенок второго цвета
+  if (hslA.s === 0) hslA.h = hslB.h;
+  if (hslB.s === 0) hslB.h = hslA.h;
+  let dh = hslB.h - hslA.h;
+  if (dh > 0.5) dh -= 1;
+  else if (dh < -0.5) dh += 1;
+  return out.setHSL(
+    (hslA.h + dh * t + 1) % 1,
+    hslA.s + (hslB.s - hslA.s) * t,
+    hslA.l + (hslB.l - hslA.l) * t,
+  );
+}
+
 export interface PaletteController {
   /** Текущие цвета; объекты постоянны, меняются только их значения */
   readonly colors: PaletteColors;
@@ -62,7 +85,10 @@ export function createPaletteController(
       t = Math.min(1, t + dt / PALETTE_TRANSITION_TIME);
       const s = MathUtils.smoothstep(t, 0, 1);
       const to = targets[targetTheme]![targetZone]!;
-      for (const k of PALETTE_KEYS) colors[k].lerpColors(from[k], to[k], s);
+      // в конце точная копия цели: HSL туда и обратно может сдвинуть последний бит
+      for (const k of PALETTE_KEYS)
+        if (t >= 1) colors[k].copy(to[k]);
+        else lerpColorHsl(colors[k], from[k], to[k], s);
       winter.value = fromWinter + (winterOf(targetTheme) - fromWinter) * s;
       onChange?.(colors);
     },

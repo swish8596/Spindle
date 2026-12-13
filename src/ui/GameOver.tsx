@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { zoneAt } from '../game/difficulty';
 import { useGame } from '../game/store';
-import { prefersReducedMotion } from '../platform/device';
+import { isTouchDevice, prefersReducedMotion } from '../platform/device';
 import { GAME_OVER_DELAY_MS, SCORE_COUNT_MS } from './constants';
 import { live } from './live';
 import { useLang, useT } from './settingsStore';
@@ -124,7 +124,7 @@ function Panel() {
           </div>
         </dl>
         {/* панель появляется позже DEATH_RESTART_DELAY, так что рестарт к этому моменту уже доступен */}
-        <p className="hint">{t('restartHint')}</p>
+        <p className="hint">{t(isTouchDevice() ? 'restartHintTouch' : 'restartHint')}</p>
         <div className="row">
           <button type="button" className="btn btn-primary" onClick={useGame.getState().restart}>
             {t('playAgain')}

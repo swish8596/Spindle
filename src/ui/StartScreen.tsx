@@ -40,7 +40,8 @@ export function StartScreen() {
           </li>
         </ul>
       )}
-      <p className="blink">{t('pressToStart')}</p>
+      <p className="tip">{t('tipNearMiss')}</p>
+      <p className="blink">{t(touch ? 'pressToStartTouch' : 'pressToStart')}</p>
       {best > 0 && (
         <p className="best-line">
           {t('best')} <b>{best}</b>

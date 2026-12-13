@@ -209,6 +209,14 @@ body {
   font-size: clamp(14px, 1.4vw + 10px, 20px);
 }
 
+.tip {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.9em;
+  text-align: center;
+}
+
 .controls {
   list-style: none;
   margin: 0;
@@ -369,6 +377,15 @@ kbd.key-wide {
   top: var(--pad-top);
   right: calc(var(--pad-right) + 60px);
   align-items: flex-end;
+}
+
+.hud-right.beaten {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.hud-right.beaten .hud-label {
+  opacity: 1;
 }
 
 .hud-center {

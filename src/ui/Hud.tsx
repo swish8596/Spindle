@@ -19,7 +19,11 @@ export function Hud() {
   const distanceEl = useRef<HTMLSpanElement>(null);
   const scoreEl = useRef<HTMLSpanElement>(null);
   const ringEl = useRef<HTMLDivElement>(null);
+  const bestEl = useRef<HTMLDivElement>(null);
+  const bestValueEl = useRef<HTMLSpanElement>(null);
+  const bestLabelEl = useRef<HTMLSpanElement>(null);
   const running = status === 'running';
+  const newBestLabel = t('newBest');
 
   useEffect(() => {
     if (!running) return;
@@ -28,6 +32,7 @@ export function Hud() {
     let score = -1;
     let progress = -1;
     let ready: boolean | null = null;
+    let beaten = false;
     const frame = () => {
       id = requestAnimationFrame(frame);
       const r = live.run;
@@ -38,6 +43,15 @@ export function Hud() {
         distanceEl.current.textContent = String((distance = d));
       const s = Math.floor(runScore(r));
       if (s !== score && scoreEl.current) scoreEl.current.textContent = String((score = s));
+      // рекорд побит прямо в забеге: рекорд растёт вместе со счётом, подпись меняется (не только цвет)
+      if (best > 0 && s > best && bestValueEl.current) {
+        bestValueEl.current.textContent = String(s);
+        if (!beaten && bestEl.current && bestLabelEl.current) {
+          beaten = true;
+          bestEl.current.classList.add('beaten');
+          bestLabelEl.current.textContent = newBestLabel;
+        }
+      }
       const p = r.world.player;
       const now = p.flip ? 0 : Math.round((1 - p.flipCooldown / FLIP_COOLDOWN) * 100) / 100;
       const ring = ringEl.current;
@@ -48,7 +62,7 @@ export function Hud() {
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
-  }, [running]);
+  }, [running, best, newBestLabel]);
 
   if (!running) return null;
   return (
@@ -79,9 +93,11 @@ export function Hud() {
           ))}
         </div>
       </div>
-      <div className="hud-right hud-stat">
-        <span className="hud-label">{t('best')}</span>
-        <span>{best}</span>
+      <div ref={bestEl} className="hud-right hud-stat">
+        <span ref={bestLabelEl} className="hud-label">
+          {t('best')}
+        </span>
+        <span ref={bestValueEl}>{best}</span>
       </div>
       <div ref={ringEl} className="jump-ring" title={t('jumpReady')} aria-hidden="true">
         <span>↑</span>

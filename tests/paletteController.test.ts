@@ -1,7 +1,7 @@
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PALETTE_TRANSITION_TIME } from '../src/game/constants';
-import { createPaletteController } from '../src/scene/paletteController';
+import { createPaletteController, lerpColorHsl } from '../src/scene/paletteController';
 import { EMBER, ICE, THEMES, themeIndexById } from '../src/scene/palettes';
 
 const hex = (c: Color) => '#' + c.getHexString();
@@ -71,5 +71,31 @@ describe('createPaletteController', () => {
     const ny = themeIndexById('new-year');
     const c = createPaletteController(ny);
     expect(hex(c.colors.accent)).toBe(THEMES[ny]!.zones[0]!.accent);
+  });
+});
+
+describe('lerpColorHsl', () => {
+  const hsl = { h: 0, s: 0, l: 0 };
+
+  it('голубой в оранжевый идёт без серого посередине', () => {
+    const mid = lerpColorHsl(new Color(), new Color(ICE.accent), new Color(EMBER.accent), 0.5);
+    expect(mid.getHSL(hsl).s).toBeGreaterThan(0.9);
+    // смешение RGB даёт почти серый: так было до исправления
+    const rgb = new Color().lerpColors(new Color(ICE.accent), new Color(EMBER.accent), 0.5);
+    expect(rgb.getHSL(hsl).s).toBeLessThan(0.6);
+  });
+
+  it('оттенок идёт кратчайшей дугой через 0', () => {
+    const a = new Color().setHSL(0.95, 1, 0.5);
+    const b = new Color().setHSL(0.05, 1, 0.5);
+    const h = lerpColorHsl(new Color(), a, b, 0.5).getHSL(hsl).h;
+    expect(Math.min(h, 1 - h)).toBeLessThan(0.02);
+  });
+
+  it('концы совпадают с исходными цветами', () => {
+    const a = new Color(ICE.wall);
+    const b = new Color(EMBER.wall);
+    expect(hex(lerpColorHsl(new Color(), a, b, 0))).toBe(ICE.wall);
+    expect(hex(lerpColorHsl(new Color(), a, b, 1))).toBe(EMBER.wall);
   });
 });

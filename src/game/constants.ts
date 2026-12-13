@@ -240,6 +240,13 @@ export const RING_GAP_EDGE = 0.05;
 export const RING_GAP_EDGE_PER_DEPTH = 0.0025;
 export const RING_GAP_EDGE_MAX = 0.2;
 
+/** Подсказка near-miss: точки цвета игрока внутри проёма у каждого края, полоса шириной PLAYER_HALF_WIDTH + NEAR_MISS_MARGIN. Точек поперёк полосы */
+export const NEAR_MISS_HINT_DOTS = 3;
+/** Радиус точки подсказки, доля клетки */
+export const NEAR_MISS_HINT_DOT_RADIUS = 0.22;
+/** Яркость точек подсказки относительно цвета игрока */
+export const NEAR_MISS_HINT_BRIGHTNESS = 0.8;
+
 /** Ширина яркой кромки по внутреннему краю кольца (ед.) */
 export const RING_RIM_WIDTH = 0.12;
 

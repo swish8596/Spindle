@@ -1,4 +1,5 @@
 // Кольца с разрывом: один InstancedMesh (плоский annulus + полоса), проём вырезается в шейдере точно до угла.
+// Внутри проёма у краёв точки цвета игрока отмечают полосу near-miss.
 // Врата (aSpin != 0) окрашены цветом gate, у краёв проёма бегут штрихи в сторону вращения.
 // В зимней теме кольца — леденцы в косую полоску, по внутреннему краю горит гирлянда.
 import { useFrame } from '@react-three/fiber';
@@ -20,6 +21,11 @@ import {
   GATE_DASH_COUNT,
   GATE_DASH_SPEED,
   MAX_RINGS_ALIVE,
+  NEAR_MISS_HINT_BRIGHTNESS,
+  NEAR_MISS_HINT_DOT_RADIUS,
+  NEAR_MISS_HINT_DOTS,
+  NEAR_MISS_MARGIN,
+  PLAYER_HALF_WIDTH,
   RING_BAND_LENGTH,
   RING_BULB_OFFSET,
   RING_BULB_RADIUS,
@@ -41,6 +47,8 @@ import type { WorldRef } from './GameCanvas';
 import type { PaletteColors } from './paletteController';
 
 const INNER_RADIUS = TUBE_RADIUS - RING_DEPTH;
+// центр веретена в этой полосе у края проёма — near-miss
+const NEAR_BAND = PLAYER_HALF_WIDTH + NEAR_MISS_MARGIN;
 
 const vertexShader = /* glsl */ `
   attribute vec2 aGap;
@@ -87,6 +95,11 @@ const fragmentShader = /* glsl */ `
   uniform float uBulbs;
   uniform float uBulbOffset;
   uniform float uBulbRadius;
+  uniform float uNearBand;
+  uniform float uNearCell;
+  uniform float uNearDots;
+  uniform float uNearDot;
+  uniform float uNearBrightness;
 
   const float PI = 3.141592653589793;
   // яркость тела кольца относительно цвета опасности
@@ -101,9 +114,18 @@ const fragmentShader = /* glsl */ `
     float a = atan(vLocal.x, -vLocal.y);
     float d = abs(mod(a - vGap.x + PI, 2.0 * PI) - PI);
     float beyond = d - vGap.y * 0.5;
-    if (beyond < 0.0) discard;
-
     float r = length(vLocal);
+    if (beyond < 0.0) {
+      // в проёме только точки подсказки near-miss у края, остальное прозрачно
+      if (beyond < -uNearBand) discard;
+      vec2 cell = vec2(-beyond / uNearBand * uNearDots, r / uNearCell);
+      if (length(fract(cell) - 0.5) > uNearDot) discard;
+      float nearFog = smoothstep(uFogNear, uFogFar, vDepth);
+      gl_FragColor = vec4(mix(uAccent * uNearBrightness, uBg, sqrt(nearFog)), 1.0);
+      #include <colorspace_fragment>
+      return;
+    }
+
     float rim = 1.0 - smoothstep(0.0, uRimWidth, r - uInnerRadius);
     float gate = vSpin != 0.0 ? 1.0 : 0.0;
     vec3 base = mix(uDanger, uGate, gate);
@@ -196,6 +218,12 @@ export function Rings({
         uBulbs: { value: RING_BULBS },
         uBulbOffset: { value: RING_BULB_OFFSET },
         uBulbRadius: { value: RING_BULB_RADIUS },
+        uNearBand: { value: NEAR_BAND },
+        // клетка по радиусу того же размера, что поперёк полосы у стенки
+        uNearCell: { value: (NEAR_BAND * TUBE_RADIUS) / NEAR_MISS_HINT_DOTS },
+        uNearDots: { value: NEAR_MISS_HINT_DOTS },
+        uNearDot: { value: NEAR_MISS_HINT_DOT_RADIUS },
+        uNearBrightness: { value: NEAR_MISS_HINT_BRIGHTNESS },
       },
     });
 
