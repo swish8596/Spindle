@@ -18,7 +18,8 @@ export type WorldRef = MutableRefObject<WorldState>;
 
 /** Держит состояние мира в ref и шагает его каждый кадр, не вызывая перерисовку React */
 export function useSimulation(): WorldRef {
-  const world = useRef(createWorld());
+  // seed забега задаёт сцена: логика сама случайность не берёт
+  const world = useRef(createWorld(Date.now()));
   const flipBuffer = useRef(0);
   // приоритет -1: шаг мира раньше остальных подписчиков кадра, авторендер при этом сохраняется
   useFrame((_, delta) => {
@@ -32,7 +33,7 @@ export function useSimulation(): WorldRef {
     );
     flipBuffer.current = buffered.buffer;
     input.flip = buffered.flip;
-    world.current = stepWorld(world.current, input, dt);
+    world.current = stepWorld(world.current, input, dt).world;
   }, -1);
   return world;
 }

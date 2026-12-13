@@ -12,7 +12,7 @@ import {
 } from './constants';
 import type { PlayerInput, PlayerState } from './types';
 
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+import { clamp } from './math';
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
 export function createPlayer(angle = 0): PlayerState {
