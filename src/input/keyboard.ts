@@ -1,41 +1,49 @@
-// Управление с клавиатуры.
-// временно, будет расширено в этапе 3: сейчас только ось вращения, без прыжка и паузы.
-import type { PlayerInput } from '../game/types';
+// Управление с клавиатуры: стрелки и A/D — ось вращения, пробел, ArrowUp и W — прыжок.
 
 const LEFT = new Set(['ArrowLeft', 'KeyA']);
 const RIGHT = new Set(['ArrowRight', 'KeyD']);
+const FLIP = new Set(['Space', 'ArrowUp', 'KeyW']);
+// не даём им прокручивать страницу и двигать ползунок debug-панели
+const PREVENT = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
-/** Подписывает ввод на клавиатуру и пишет ось -1, 0 или 1 в input.axis; возвращает отписку */
-export function bindKeyboard(input: PlayerInput): () => void {
+/** Состояние клавиатуры: flip взводится на keydown и сбрасывается в readInput */
+export const keyboard = { axis: 0, flip: false };
+
+/** Подписывается на клавиатуру; возвращает отписку */
+export function bindKeyboard(): () => void {
   const pressed = new Set<string>();
   const update = () => {
     const left = [...LEFT].some((k) => pressed.has(k));
     const right = [...RIGHT].some((k) => pressed.has(k));
-    input.axis = (right ? 1 : 0) - (left ? 1 : 0);
+    keyboard.axis = (right ? 1 : 0) - (left ? 1 : 0);
   };
   const onDown = (e: KeyboardEvent) => {
-    if (!LEFT.has(e.code) && !RIGHT.has(e.code)) return;
-    // не даём стрелкам прокручивать страницу и двигать ползунок debug-панели
-    e.preventDefault();
-    pressed.add(e.code);
-    update();
+    if (PREVENT.has(e.code)) e.preventDefault();
+    if (FLIP.has(e.code) && !e.repeat) keyboard.flip = true;
+    if (LEFT.has(e.code) || RIGHT.has(e.code)) {
+      pressed.add(e.code);
+      update();
+    }
   };
   const onUp = (e: KeyboardEvent) => {
     pressed.delete(e.code);
     update();
   };
   // отпущенные вне окна клавиши иначе «залипнут»
-  const onBlur = () => {
+  const reset = () => {
     pressed.clear();
+    keyboard.flip = false;
     update();
   };
   window.addEventListener('keydown', onDown);
   window.addEventListener('keyup', onUp);
-  window.addEventListener('blur', onBlur);
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', reset);
   return () => {
     window.removeEventListener('keydown', onDown);
     window.removeEventListener('keyup', onUp);
-    window.removeEventListener('blur', onBlur);
-    input.axis = 0;
+    window.removeEventListener('blur', reset);
+    document.removeEventListener('visibilitychange', reset);
+    reset();
   };
 }

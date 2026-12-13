@@ -1,2 +1,66 @@
-// TODO: сенсорное управление для мобильных.
-export {};
+// Сенсорное управление: первый палец тянет влево-вправо, свайп вверх или второй палец — прыжок.
+import { TOUCH_ANCHOR_RANGES, TOUCH_SENSITIVITY } from '../game/constants';
+import { isFlipSwipe, touchAxis, touchRange } from './gestures';
+
+/** Состояние тача: flip взводится жестом и сбрасывается в readInput */
+export const touch = { axis: 0, flip: false };
+
+/** Подписывает элемент на Pointer Events; возвращает отписку */
+export function bindTouch(el: HTMLElement): () => void {
+  let steerId: number | null = null;
+  let anchorX = 0;
+  let downX = 0;
+  let downY = 0;
+  let downT = 0;
+  let swiped = false;
+
+  const onDown = (e: PointerEvent) => {
+    // мышью не управляем: иначе клик по debug-панели начнёт вращение
+    if (e.pointerType === 'mouse') return;
+    e.preventDefault();
+    if (steerId !== null) {
+      touch.flip = true;
+      return;
+    }
+    steerId = e.pointerId;
+    anchorX = downX = e.clientX;
+    downY = e.clientY;
+    downT = e.timeStamp;
+    swiped = false;
+    // последним: захват может бросить исключение, состояние касания к этому моменту уже записано
+    el.setPointerCapture(e.pointerId);
+  };
+
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerId !== steerId) return;
+    // якорь тянется за пальцем, чтобы обратный поворот срабатывал сразу
+    const maxOffset = TOUCH_ANCHOR_RANGES * touchRange(window.innerWidth, TOUCH_SENSITIVITY);
+    const offset = e.clientX - anchorX;
+    if (Math.abs(offset) > maxOffset) anchorX = e.clientX - Math.sign(offset) * maxOffset;
+    touch.axis = touchAxis(anchorX, e.clientX, window.innerWidth, TOUCH_SENSITIVITY);
+    if (!swiped && isFlipSwipe(e.clientX - downX, e.clientY - downY, e.timeStamp - downT)) {
+      swiped = true;
+      touch.flip = true;
+    }
+  };
+
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerId !== steerId) return;
+    steerId = null;
+    touch.axis = 0;
+  };
+
+  el.addEventListener('pointerdown', onDown);
+  el.addEventListener('pointermove', onMove);
+  el.addEventListener('pointerup', onUp);
+  el.addEventListener('pointercancel', onUp);
+  return () => {
+    el.removeEventListener('pointerdown', onDown);
+    el.removeEventListener('pointermove', onMove);
+    el.removeEventListener('pointerup', onUp);
+    el.removeEventListener('pointercancel', onUp);
+    steerId = null;
+    touch.axis = 0;
+    touch.flip = false;
+  };
+}
