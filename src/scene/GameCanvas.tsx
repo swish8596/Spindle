@@ -3,11 +3,15 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import type { Group } from 'three';
 import { CAMERA_FOV, MAX_FRAME_DT } from '../game/constants';
-import { stepBot, type BotState } from '../game/bot';
+import { createBot, stepBot, type BotState } from '../game/bot';
 import { stepFlipBuffer } from '../game/inputBuffer';
 import { canFlip } from '../game/player';
-import { createWorld, stepWorld, type WorldState } from '../game/world';
-import { bindInput, readInput } from '../input';
+import { canRestart, createRun, runScore, startRun, stepRun, type RunState } from '../game/run';
+import { useGame, type GameSnapshot } from '../game/store';
+import type { WorldState } from '../game/world';
+import { bindInput, readInput, readPress } from '../input';
+import { feedbackBus } from '../platform/bus';
+import { createStorage } from '../platform/storage';
 import { CameraRig } from './CameraRig';
 import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
 import { ICE } from './palettes';
@@ -17,54 +21,77 @@ import { Trail } from './Trail';
 import { Tunnel } from './Tunnel';
 
 export type WorldRef = MutableRefObject<WorldState>;
+export type RunRef = MutableRefObject<RunState>;
 
-/** Счётчики событий для debug-панели и бот вместо человека (null — играет человек) */
+/** Бот вместо человека (null — играет человек) */
 export interface SimState {
-  hits: number;
-  passes: number;
-  lastMargin: number;
   bot: BotState | null;
 }
 export type SimRef = MutableRefObject<SimState>;
 
-/** Держит состояние мира в ref и шагает его каждый кадр, не вызывая перерисовку React */
-export function useSimulation(): { world: WorldRef; sim: SimRef } {
+const storage = createStorage();
+
+/**
+ * Держит забег в ref и шагает его каждый кадр, не вызывая перерисовку React.
+ * world — зеркало run.world для компонентов, которым нужен только мир.
+ */
+export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
   // seed забега задаёт сцена: логика сама случайность не берёт
-  const world = useRef(createWorld(Date.now()));
-  const sim = useRef<SimState>({ hits: 0, passes: 0, lastMargin: 0, bot: null });
+  const run = useRef(createRun(Date.now()));
+  const world = useRef(run.current.world);
+  const sim = useRef<SimState>({ bot: null });
   const flipBuffer = useRef(0);
+  const snapshot = useRef<GameSnapshot>({ status: 'ready', score: 0, combo: 0 });
+
+  useEffect(() => {
+    useGame.getState().setBest(storage.loadBest());
+    // стор сам решает при смерти, побит ли рекорд; здесь только сохранение
+    return useGame.subscribe((s, prev) => {
+      if (s.newBest && !prev.newBest) storage.saveBest(s.best);
+    });
+  }, []);
+
   // приоритет -1: шаг мира раньше остальных подписчиков кадра, авторендер при этом сохраняется
   useFrame((_, delta) => {
     const dt = Math.min(delta, MAX_FRAME_DT);
+    // ввод читается каждый кадр, чтобы нажатие старта не превратилось в прыжок позже
     const input = readInput();
-    const buffered = stepFlipBuffer(
-      flipBuffer.current,
-      input.flip,
-      canFlip(world.current.player),
-      dt,
-    );
-    flipBuffer.current = buffered.buffer;
-    input.flip = buffered.flip;
+    const press = readPress();
     const s = sim.current;
-    if (s.bot) {
-      input.axis = stepBot(s.bot, world.current);
-      input.flip = false;
+    let r = run.current;
+    if (press && (r.status === 'ready' || canRestart(r))) {
+      // в кадре старта мир не шагает: та же клавиша не должна стать прыжком
+      r = startRun(r.status === 'ready' ? r : createRun(Date.now()));
+      flipBuffer.current = 0;
+      if (s.bot) s.bot = createBot();
+    } else if (r.status === 'running') {
+      const buffered = stepFlipBuffer(flipBuffer.current, input.flip, canFlip(r.world.player), dt);
+      flipBuffer.current = buffered.buffer;
+      input.flip = buffered.flip;
+      if (s.bot) {
+        input.axis = stepBot(s.bot, r.world);
+        input.flip = false;
+      }
+      const step = stepRun(r, input, dt);
+      r = step.run;
+      for (const f of step.feedback) feedbackBus.emit(f);
+    } else {
+      r = stepRun(r, input, dt).run;
     }
-    const step = stepWorld(world.current, input, dt);
-    world.current = step.world;
-    // смерти пока нет: события только считаются для debug-панели
-    for (const e of step.events) {
-      if (e.kind !== 'ring') continue;
-      if (e.hit) s.hits++;
-      else s.passes++;
-      s.lastMargin = e.margin;
-    }
+    run.current = r;
+    world.current = r.world;
+
+    const snap = snapshot.current;
+    snap.status = r.status;
+    snap.score = runScore(r);
+    snap.combo = r.combo;
+    useGame.getState().sync(snap);
   }, -1);
-  return { world, sim };
+  return { run, world, sim };
 }
 
 function Scene({ debugEls }: { debugEls: MutableRefObject<DebugEls> | null }) {
-  const { world, sim } = useSimulation();
+  const { run, world, sim } = useSimulation();
 
   // мир вращается вокруг игрока, чтобы тот всегда был внизу экрана
   const rotor = useRef<Group>(null);
@@ -82,7 +109,7 @@ function Scene({ debugEls }: { debugEls: MutableRefObject<DebugEls> | null }) {
         <Trail world={world} palette={ICE} />
         <Player world={world} palette={ICE} />
       </group>
-      {debugEls && <DebugProbe world={world} sim={sim} els={debugEls} />}
+      {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
     </>
   );
 }

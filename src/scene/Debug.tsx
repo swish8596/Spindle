@@ -1,9 +1,10 @@
-// Режим ?debug: FPS, draw calls, скорость, сложность, счётчики колец и включение бота.
+// Режим ?debug: FPS, draw calls, скорость, сложность, статус и счёт забега, включение бота.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { createBot } from '../game/bot';
 import { difficultyAt } from '../game/difficulty';
-import type { SimRef, WorldRef } from './GameCanvas';
+import { runScore } from '../game/run';
+import type { RunRef, SimRef } from './GameCanvas';
 
 /** Как часто обновлять текст панели (с) */
 const REFRESH_INTERVAL = 0.25;
@@ -37,11 +38,11 @@ export function DebugPanel({ els }: { els: MutableRefObject<DebugEls> }) {
 }
 
 export function DebugProbe({
-  world,
+  run,
   sim,
   els,
 }: {
-  world: WorldRef;
+  run: RunRef;
   sim: SimRef;
   els: MutableRefObject<DebugEls>;
 }) {
@@ -70,8 +71,8 @@ export function DebugProbe({
     a.time += delta;
     const text = els.current.text;
     if (a.time < REFRESH_INTERVAL || !text) return;
-    const w = world.current;
-    const s = sim.current;
+    const r = run.current;
+    const w = r.world;
     // calls здесь — от прошлого кадра: рендер идёт после подписчиков useFrame
     text.textContent =
       `FPS    ${Math.round(a.frames / a.time)}\n` +
@@ -80,9 +81,9 @@ export function DebugProbe({
       `diff   ${difficultyAt(w.distance).toFixed(2)}\n` +
       `angle  ${w.player.angle.toFixed(2)}\n` +
       `rings  ${w.obstacles.length}\n` +
-      `hits   ${s.hits}\n` +
-      `passes ${s.passes}\n` +
-      `margin ${s.lastMargin.toFixed(3)}`;
+      `status ${r.status}\n` +
+      `score  ${runScore(r)}\n` +
+      `combo  ${r.combo} (max ${r.bestComboInRun})`;
     a.frames = 0;
     a.time = 0;
   });

@@ -16,6 +16,14 @@ export function bindInput(el: HTMLElement): () => void {
   };
 }
 
+/** Было ли с прошлого вызова любое нажатие клавиши, касание или клик; сбрасывает его */
+export function readPress(): boolean {
+  const press = keyboard.press || touch.press;
+  keyboard.press = false;
+  touch.press = false;
+  return press;
+}
+
 /** Ввод за кадр: побеждает больший по модулю axis, flip — из любого источника; сбрасывает нажатия */
 export function readInput(): PlayerInput {
   input.axis = Math.abs(keyboard.axis) >= Math.abs(touch.axis) ? keyboard.axis : touch.axis;

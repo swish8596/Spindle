@@ -2,8 +2,8 @@
 import { TOUCH_ANCHOR_RANGES, TOUCH_SENSITIVITY } from '../game/constants';
 import { isFlipSwipe, touchAxis, touchRange } from './gestures';
 
-/** Состояние тача: flip взводится жестом и сбрасывается в readInput */
-export const touch = { axis: 0, flip: false };
+/** Состояние тача: flip взводится жестом, press — любым касанием или кликом; сбрасываются при чтении */
+export const touch = { axis: 0, flip: false, press: false };
 
 /** Подписывает элемент на Pointer Events; возвращает отписку */
 export function bindTouch(el: HTMLElement): () => void {
@@ -15,6 +15,7 @@ export function bindTouch(el: HTMLElement): () => void {
   let swiped = false;
 
   const onDown = (e: PointerEvent) => {
+    touch.press = true;
     // мышью не управляем: иначе клик по debug-панели начнёт вращение
     if (e.pointerType === 'mouse') return;
     e.preventDefault();
@@ -62,5 +63,6 @@ export function bindTouch(el: HTMLElement): () => void {
     steerId = null;
     touch.axis = 0;
     touch.flip = false;
+    touch.press = false;
   };
 }

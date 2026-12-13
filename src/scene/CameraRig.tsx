@@ -1,7 +1,7 @@
 // Камера: смотрит вдоль трубы, расширяет обзор со скоростью, кренится при вращении,
-// расширяет обзор в прыжке и проседает при приземлении.
+// расширяет обзор в прыжке, проседает при приземлении и трясётся при ударе.
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import {
   CAMERA_DAMPING,
@@ -15,11 +15,16 @@ import {
   CAMERA_LOOK_Z,
   CAMERA_ROLL_FACTOR,
   CAMERA_ROLL_MAX,
+  CAMERA_SHAKE_AMPLITUDE,
+  CAMERA_SHAKE_FREQ_X,
+  CAMERA_SHAKE_FREQ_Y,
+  CAMERA_SHAKE_TIME,
   CAMERA_Z,
   TUBE_RADIUS,
 } from '../game/constants';
 import { flipProgress } from '../game/player';
 import { speedRatio } from '../game/world';
+import { feedbackBus } from '../platform/bus';
 import type { WorldRef } from './GameCanvas';
 
 const LOOK_AT = new Vector3(0, CAMERA_LOOK_Y, CAMERA_LOOK_Z);
@@ -35,8 +40,17 @@ export function CameraRig({ world }: { world: WorldRef }) {
   const wasFlipping = useRef(false);
   // время с последнего приземления (с)
   const sinceLanding = useRef(Infinity);
+  // оставшееся время тряски (с)
+  const shake = useRef(0);
 
-  useFrame((_, delta) => {
+  useEffect(() => {
+    if (reducedMotion) return;
+    return feedbackBus.on((f) => {
+      if (f === 'hit') shake.current = CAMERA_SHAKE_TIME;
+    });
+  }, [reducedMotion]);
+
+  useFrame((state, delta) => {
     const w = world.current;
     const fov = reducedMotion ? CAMERA_FOV : CAMERA_FOV + CAMERA_FOV_BOOST * speedRatio(w.speed);
     const targetRoll = reducedMotion
@@ -67,7 +81,15 @@ export function CameraRig({ world }: { world: WorldRef }) {
     }
     camera.fov = baseFov.current + flipFov;
 
-    camera.position.set(0, -TUBE_RADIUS + CAMERA_HEIGHT - dip, CAMERA_Z);
+    // линейно затухающая тряска; идёт и во время стоп-кадра, потому что рендер не стоит
+    shake.current = Math.max(0, shake.current - delta);
+    const amp = (CAMERA_SHAKE_AMPLITUDE * shake.current) / CAMERA_SHAKE_TIME;
+    const t = state.clock.elapsedTime;
+    camera.position.set(
+      amp * Math.sin(CAMERA_SHAKE_FREQ_X * t),
+      -TUBE_RADIUS + CAMERA_HEIGHT - dip + amp * Math.sin(CAMERA_SHAKE_FREQ_Y * t),
+      CAMERA_Z,
+    );
     camera.lookAt(LOOK_AT);
     camera.rotateZ(roll.current);
     camera.updateProjectionMatrix();

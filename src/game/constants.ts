@@ -258,5 +258,6 @@ export const CAMERA_SHAKE_TIME = 0.25;
 /** Начальная амплитуда тряски камеры (ед.) */
 export const CAMERA_SHAKE_AMPLITUDE = 0.25;
 
-/** Частота тряски камеры (рад/с) */
-export const CAMERA_SHAKE_FREQ = 60;
+/** Частоты тряски камеры по X и Y, несоизмеримые, чтобы путь не повторялся (рад/с) */
+export const CAMERA_SHAKE_FREQ_X = 47;
+export const CAMERA_SHAKE_FREQ_Y = 61;

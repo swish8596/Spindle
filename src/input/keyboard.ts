@@ -6,8 +6,8 @@ const FLIP = new Set(['Space', 'ArrowUp', 'KeyW']);
 // не даём им прокручивать страницу и двигать ползунок debug-панели
 const PREVENT = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
-/** Состояние клавиатуры: flip взводится на keydown и сбрасывается в readInput */
-export const keyboard = { axis: 0, flip: false };
+/** Состояние клавиатуры: flip и press взводятся на keydown и сбрасываются в readInput и readPress */
+export const keyboard = { axis: 0, flip: false, press: false };
 
 /** Подписывается на клавиатуру; возвращает отписку */
 export function bindKeyboard(): () => void {
@@ -19,6 +19,7 @@ export function bindKeyboard(): () => void {
   };
   const onDown = (e: KeyboardEvent) => {
     if (PREVENT.has(e.code)) e.preventDefault();
+    if (!e.repeat) keyboard.press = true;
     if (FLIP.has(e.code) && !e.repeat) keyboard.flip = true;
     if (LEFT.has(e.code) || RIGHT.has(e.code)) {
       pressed.add(e.code);
@@ -33,6 +34,7 @@ export function bindKeyboard(): () => void {
   const reset = () => {
     pressed.clear();
     keyboard.flip = false;
+    keyboard.press = false;
     update();
   };
   window.addEventListener('keydown', onDown);
