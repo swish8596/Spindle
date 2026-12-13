@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { qualityFromSearch, settingsFor } from '../src/platform/quality';
+import {
+  AUTO_QUALITY_COOLDOWN,
+  AUTO_QUALITY_GRACE,
+  explicitQuality,
+  initialQuality,
+  nextQuality,
+  settingsFor,
+  type FrameSample,
+} from '../src/platform/quality';
 
 describe('settingsFor', () => {
   it('high: dpr 2 и всё включено', () => {
@@ -39,24 +47,58 @@ describe('settingsFor', () => {
   });
 });
 
-describe('qualityFromSearch', () => {
-  it('без ?quality берётся настройка, auto — high', () => {
-    expect(qualityFromSearch('', 'low')).toBe('low');
-    expect(qualityFromSearch('', 'medium')).toBe('medium');
-    expect(qualityFromSearch('', 'auto')).toBe('high');
-    expect(qualityFromSearch('?quality=junk', 'low')).toBe('low');
+describe('explicitQuality', () => {
+  it('auto без ?quality — null, явный выбор — уровень', () => {
+    expect(explicitQuality('', 'auto')).toBeNull();
+    expect(explicitQuality('?quality=low', 'auto')).toBe('low');
+    expect(explicitQuality('', 'medium')).toBe('medium');
+    expect(explicitQuality('?quality=junk', 'low')).toBe('low');
+    expect(explicitQuality('?quality=ultra', 'auto')).toBeNull();
   });
 
   it('?quality в адресе важнее настройки', () => {
-    expect(qualityFromSearch('?quality=high', 'low')).toBe('high');
-    expect(qualityFromSearch('?quality=low', 'high')).toBe('low');
+    expect(explicitQuality('?quality=high', 'low')).toBe('high');
+    expect(explicitQuality('?debug&quality=medium', 'low')).toBe('medium');
+  });
+});
+
+describe('nextQuality', () => {
+  const ok: FrameSample = { p5Fps: 58, droppedRatio: 0, sinceActive: 10, sinceDrop: 10 };
+  const slow: FrameSample = { ...ok, p5Fps: 30 };
+
+  it('понижает на один уровень при низком p5 или частых просадках', () => {
+    expect(nextQuality('high', slow)).toBe('medium');
+    expect(nextQuality('medium', slow)).toBe('low');
+    expect(nextQuality('low', slow)).toBe('low');
+    expect(nextQuality('high', { ...ok, droppedRatio: 0.2 })).toBe('medium');
   });
 
-  it('читает ?quality, по умолчанию и при мусоре — high', () => {
-    expect(qualityFromSearch('?quality=low')).toBe('low');
-    expect(qualityFromSearch('?debug&quality=medium')).toBe('medium');
-    expect(qualityFromSearch('?quality=high')).toBe('high');
-    expect(qualityFromSearch('')).toBe('high');
-    expect(qualityFromSearch('?quality=ultra')).toBe('high');
+  it('никогда не повышает', () => {
+    expect(nextQuality('low', ok)).toBe('low');
+    expect(nextQuality('medium', ok)).toBe('medium');
+  });
+
+  it('ждёт паузу между понижениями', () => {
+    expect(nextQuality('high', { ...slow, sinceDrop: AUTO_QUALITY_COOLDOWN - 0.1 })).toBe('high');
+    expect(nextQuality('high', { ...slow, sinceDrop: AUTO_QUALITY_COOLDOWN })).toBe('medium');
+  });
+
+  it('не оценивает первые секунды после старта и паузы', () => {
+    expect(nextQuality('high', { ...slow, sinceActive: AUTO_QUALITY_GRACE - 0.1 })).toBe('high');
+    expect(nextQuality('high', { ...slow, sinceActive: AUTO_QUALITY_GRACE })).toBe('medium');
+  });
+});
+
+describe('initialQuality', () => {
+  const strong = { cores: 8, memoryGb: 8, touch: false, screenWidth: 1440 };
+  it('сильное устройство и неизвестные параметры — high', () => {
+    expect(initialQuality(strong)).toBe('high');
+    expect(initialQuality({ touch: false, screenWidth: 1440 })).toBe('high');
+    expect(initialQuality({ ...strong, touch: true, screenWidth: 800 })).toBe('high');
+  });
+  it('мало ядер, мало памяти или узкий тач-экран — low', () => {
+    expect(initialQuality({ ...strong, cores: 4 })).toBe('low');
+    expect(initialQuality({ ...strong, memoryGb: 4 })).toBe('low');
+    expect(initialQuality({ ...strong, touch: true, screenWidth: 390 })).toBe('low');
   });
 });

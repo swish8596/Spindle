@@ -153,6 +153,20 @@ describe('мины', () => {
   });
 });
 
+describe('бессмертие', () => {
+  it('удар кольцом не убивает и не даёт очков', () => {
+    const run = { ...withRings([ring({ gapCenter: Math.PI })]), immortal: true, combo: 3 };
+    const r = stepRun(run, idle, DT);
+    expect(r.run.status).toBe('running');
+    expect(r.run.combo).toBe(3);
+    expect(r.feedback).toEqual([]);
+  });
+
+  it('по умолчанию забег смертен', () => {
+    expect(createRun(1).immortal).toBe(false);
+  });
+});
+
 describe('зоны', () => {
   it('забег начинается в зоне 0', () => {
     expect(createRun(1).zoneIndex).toBe(0);

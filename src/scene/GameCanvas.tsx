@@ -1,6 +1,14 @@
 // Корневой Canvas react-three-fiber, подключение сцены и игрового цикла.
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Fragment, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import {
+  Fragment,
+  Profiler,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from 'react';
 import type { Group } from 'three';
 import { audio } from '../audio';
 import { CAMERA_FOV, MAX_FRAME_DT } from '../game/constants';
@@ -22,14 +30,18 @@ import { useGame, type GameSnapshot } from '../game/store';
 import { speedRatio, type WorldState } from '../game/world';
 import { bindInput, readInput, readPress } from '../input';
 import { feedbackBus } from '../platform/bus';
-import { prefersReducedMotion } from '../platform/device';
+import { deviceInfo, prefersReducedMotion } from '../platform/device';
 import {
-  qualityFromSearch,
+  explicitQuality,
+  initialQuality,
   settingsFor,
   type QualityLevel,
   type QualitySettings,
 } from '../platform/quality';
+import { AutoQuality } from './AutoQuality';
 import { createStorage } from '../platform/storage';
+import { countCommit, isBench } from '../platform/bench';
+import { BENCH_SEED, BenchPanel, BenchProbe, type BenchEls } from './Bench';
 import { CameraRig } from './CameraRig';
 import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
 import { Effects } from './Effects';
@@ -73,11 +85,14 @@ const NO_FEEDBACK: readonly Feedback[] = [];
  * Держит забег в ref и шагает его каждый кадр, не вызывая перерисовку React.
  * world — зеркало run.world для компонентов, которым нужен только мир.
  */
-export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
-  // seed забега задаёт сцена: логика сама случайность не берёт
-  const run = useRef(createRun(Date.now()));
+export function useSimulation(bench = false): { run: RunRef; world: WorldRef; sim: SimRef } {
+  // seed забега задаёт сцена: логика сама случайность не берёт.
+  // В ?bench забег сразу идёт, бессмертен и с фиксированным seed, играет бот
+  const run = useRef(
+    bench ? { ...startRun(createRun(BENCH_SEED)), immortal: true } : createRun(Date.now()),
+  );
   const world = useRef(run.current.world);
-  const sim = useRef<SimState>({ bot: null });
+  const sim = useRef<SimState>({ bot: bench ? createBot() : null });
   const flipBuffer = useRef(0);
   const snapshot = useRef<GameSnapshot>({ status: 'ready', score: 0, combo: 0 });
 
@@ -143,14 +158,19 @@ export function useSimulation(): { run: RunRef; world: WorldRef; sim: SimRef } {
 
 function Scene({
   debugEls,
+  benchEls,
   settings,
   level,
+  onQualityDrop,
 }: {
   debugEls: MutableRefObject<DebugEls> | null;
+  benchEls: MutableRefObject<BenchEls> | null;
   settings: QualitySettings;
   level: QualityLevel;
+  /** Автокачество включено: колбэк понижения уровня */
+  onQualityDrop: ((level: QualityLevel) => void) | null;
 }) {
-  const { run, world, sim } = useSimulation();
+  const { run, world, sim } = useSimulation(benchEls !== null);
 
   // мир вращается вокруг игрока, чтобы тот всегда был внизу экрана
   const rotor = useRef<Group>(null);
@@ -208,9 +228,10 @@ function Scene({
     <>
       {/* фон — тот же объект Color, что у материалов */}
       <primitive object={colors.bg} attach="background" />
-      {/* смена качества или анимации пересоздаёт визуальные компоненты: пулы, материалы и эффекты
-          читают эти настройки при создании. Забег живёт в useSimulation выше и не сбрасывается */}
-      <Fragment key={`${level}:${reducedMotionSetting}`}>
+      {/* смена анимации пересоздаёт визуальные компоненты: они читают её при создании.
+          Смена качества сцену не пересоздаёт: пулы пересобираются по count, эффекты по флагам.
+          Забег живёт в useSimulation выше и не сбрасывается */}
+      <Fragment key={String(reducedMotionSetting)}>
         <CameraRig world={world} />
         <group ref={rotor}>
           <Tunnel world={world} colors={colors} winter={winter} />
@@ -226,19 +247,30 @@ function Scene({
         <Effects world={world} settings={settings} />
       </Fragment>
       {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
+      {benchEls && <BenchProbe els={benchEls} level={level} />}
+      {onQualityDrop && <AutoQuality run={run} level={level} onDrop={onQualityDrop} />}
     </>
   );
 }
 
 export function GameCanvas() {
-  const debug = useMemo(() => new URLSearchParams(window.location.search).has('debug'), []);
+  const bench = useMemo(() => isBench(window.location.search), []);
+  // оба зонда сбрасывают renderer.info, поэтому в ?bench панели отладки нет
+  const debug = useMemo(
+    () => !bench && new URLSearchParams(window.location.search).has('debug'),
+    [bench],
+  );
   const qualitySetting = useSettings((s) => s.settings.quality);
-  const level = useMemo(
-    () => qualityFromSearch(window.location.search, qualitySetting),
+  // автоуровень за сессию только падает; явный выбор в настройках или ?quality= главнее
+  const [autoLevel, setAutoLevel] = useState(() => initialQuality(deviceInfo()));
+  const explicit = useMemo(
+    () => explicitQuality(window.location.search, qualitySetting),
     [qualitySetting],
   );
+  const level = explicit ?? autoLevel;
   const settings = settingsFor(level);
   const debugEls = useRef<DebugEls>({ text: null, bot: null });
+  const benchEls = useRef<BenchEls>({ text: null, copy: null });
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => (container.current ? bindInput(container.current) : undefined), []);
   useEffect(() => audio.bind(), []);
@@ -261,9 +293,19 @@ export function GameCanvas() {
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ fov: CAMERA_FOV }}
       >
-        <Scene debugEls={debug ? debugEls : null} settings={settings} level={level} />
+        {/* коммиты React внутри сцены: во время забега их не должно быть вовсе */}
+        <Profiler id="scene" onRender={countCommit}>
+          <Scene
+            debugEls={debug ? debugEls : null}
+            benchEls={bench ? benchEls : null}
+            settings={settings}
+            level={level}
+            onQualityDrop={explicit === null && !bench ? setAutoLevel : null}
+          />
+        </Profiler>
       </Canvas>
       {debug && <DebugPanel els={debugEls} />}
+      {bench && <BenchPanel els={benchEls} />}
     </div>
   );
 }

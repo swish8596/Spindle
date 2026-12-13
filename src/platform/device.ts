@@ -1,5 +1,5 @@
 // Возможности устройства и настройки пользователя.
-// TODO(этап 10): тип устройства, тач, DPR.
+import type { DeviceInfo } from './quality';
 
 let reducedMotionForced = false;
 
@@ -16,4 +16,16 @@ export function prefersReducedMotion(): boolean {
 /** Основной указатель — палец: подсказки управления жестами вместо клавиш */
 export function isTouchDevice(): boolean {
   return window.matchMedia('(pointer: coarse)').matches;
+}
+
+/** Параметры устройства для начального уровня автокачества */
+export function deviceInfo(): DeviceInfo {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return {
+    cores: nav.hardwareConcurrency || undefined,
+    memoryGb: nav.deviceMemory,
+    touch: isTouchDevice(),
+    // короткая сторона: от поворота экрана уровень не зависит
+    screenWidth: Math.min(window.screen.width, window.screen.height),
+  };
 }

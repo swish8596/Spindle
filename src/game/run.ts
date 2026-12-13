@@ -22,6 +22,8 @@ export interface RunState {
   deadFor: number;
   /** Индекс текущей зоны, см. zoneAt */
   zoneIndex: number;
+  /** Удары не убивают; только для режима замеров ?bench */
+  immortal: boolean;
 }
 
 const NO_FEEDBACK: readonly Feedback[] = [];
@@ -41,6 +43,7 @@ export function createRun(seed: number): RunState {
     hitStop: 0,
     deadFor: 0,
     zoneIndex: 0,
+    immortal: false,
   };
 }
 
@@ -71,7 +74,7 @@ export function stepRun(
 
   const { world, events } = stepWorld(run.world, input, dt);
   // удар важнее любых очков в том же кадре
-  const hit = events.find((e) => e.hit);
+  const hit = run.immortal ? undefined : events.find((e) => e.hit);
   if (hit) {
     return {
       run: { ...run, world, status: 'dead', hitStop: HIT_STOP_TIME, deadFor: 0 },
@@ -83,7 +86,8 @@ export function stepRun(
   let { bestComboInRun, nearMisses, flipThroughs } = run;
   const feedback: Feedback[] = [];
   for (const e of events) {
-    if (e.kind !== 'ring') continue;
+    // удар бессмертного забега не даёт ни очков, ни сброса комбо
+    if (e.kind !== 'ring' || e.hit) continue;
     const r = applyRingPass(score, e.margin, e.airborne);
     score = r.state;
     bestComboInRun = Math.max(bestComboInRun, score.combo);

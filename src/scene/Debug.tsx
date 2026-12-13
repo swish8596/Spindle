@@ -5,6 +5,7 @@ import { audio } from '../audio';
 import { createBot } from '../game/bot';
 import { difficultyAt, zoneAt } from '../game/difficulty';
 import { runScore } from '../game/run';
+import { benchCounters } from '../platform/bench';
 import { feedbackBus } from '../platform/bus';
 import type { RunRef, SimRef } from './GameCanvas';
 
@@ -121,7 +122,9 @@ export function DebugProbe({
       `status ${r.status}\n` +
       `score  ${runScore(r)}\n` +
       `combo  ${r.combo} (max ${r.bestComboInRun})\n` +
-      `audio  ${sound.state}${sound.muted ? ' muted' : ''}  voices ${sound.voices}`;
+      `audio  ${sound.state}${sound.muted ? ' muted' : ''}  voices ${sound.voices}\n` +
+      `geom   ${gl.info.memory.geometries}  tex ${gl.info.memory.textures}  prog ${gl.info.programs?.length ?? 0}\n` +
+      `react  ${benchCounters.commits} commits  listeners ${benchCounters.listeners}`;
     a.frames = 0;
     a.time = 0;
   });
