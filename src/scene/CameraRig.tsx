@@ -24,6 +24,7 @@ import {
   ZONE_FOV_BOOST,
   ZONE_FOV_TIME,
 } from '../game/constants';
+import { fovForAspect } from '../game/camera';
 import { flipProgress } from '../game/player';
 import { speedRatio } from '../game/world';
 import { feedbackBus } from '../platform/bus';
@@ -56,7 +57,9 @@ export function CameraRig({ world }: { world: WorldRef }) {
 
   useFrame((state, delta) => {
     const w = world.current;
-    const fov = reducedMotion ? CAMERA_FOV : CAMERA_FOV + CAMERA_FOV_BOOST * speedRatio(w.speed);
+    // в портрете шире; размер и aspect камеры при повороте экрана обновляет сам react-three-fiber
+    const base = fovForAspect(state.size.width / state.size.height);
+    const fov = reducedMotion ? base : base + CAMERA_FOV_BOOST * speedRatio(w.speed);
     const targetRoll = reducedMotion
       ? 0
       : MathUtils.clamp(

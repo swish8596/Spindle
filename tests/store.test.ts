@@ -71,3 +71,24 @@ describe('store: пауза и выход в меню', () => {
     expect(store.getState()).toMatchObject({ pause: { mode: 'play' }, command: 'menu' });
   });
 });
+
+describe('store: потеря WebGL-контекста', () => {
+  it('потеря ставит паузу и не даёт продолжить, восстановление запускает отсчёт', () => {
+    const store = createGameStore();
+    store.getState().sync({ status: 'running', score: 0, combo: 0 });
+    store.getState().setContextLost(true);
+    expect(store.getState()).toMatchObject({ contextLost: true, pause: { mode: 'paused' } });
+    store.getState().resumeGame();
+    expect(store.getState().pause.mode).toBe('paused');
+    store.getState().setContextLost(false);
+    expect(store.getState()).toMatchObject({ contextLost: false, pause: { mode: 'resuming' } });
+  });
+
+  it('вне забега потеря только отмечается', () => {
+    const store = createGameStore();
+    store.getState().setContextLost(true);
+    expect(store.getState()).toMatchObject({ contextLost: true, pause: { mode: 'play' } });
+    store.getState().setContextLost(false);
+    expect(store.getState().pause.mode).toBe('play');
+  });
+});

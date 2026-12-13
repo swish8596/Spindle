@@ -18,6 +18,17 @@ export function isTouchDevice(): boolean {
   return window.matchMedia('(pointer: coarse)').matches;
 }
 
+/** three.js требует WebGL 2; проверка на пробном канвасе, контекст сразу отпускается */
+export function hasWebGL2(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return gl !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Параметры устройства для начального уровня автокачества */
 export function deviceInfo(): DeviceInfo {
   const nav = navigator as Navigator & { deviceMemory?: number };

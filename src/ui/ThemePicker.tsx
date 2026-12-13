@@ -26,6 +26,7 @@ export function ThemePicker() {
             display: 'flex',
             alignItems: 'center',
             gap: 8,
+            minHeight: 44,
             padding: '8px 14px',
             borderRadius: 999,
             border: `2px solid ${i === theme ? t.zones[0]!.accent : 'rgba(255, 255, 255, 0.25)'}`,

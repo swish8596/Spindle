@@ -38,8 +38,10 @@ export function Pause() {
   const status = useGame((s) => s.status);
   const mode = useGame((s) => s.pause.mode);
   const count = useGame((s) => Math.ceil(s.pause.countdown));
+  const contextLost = useGame((s) => s.contextLost);
   const { pauseGame } = useGame.getState();
-  if (status !== 'running') return null;
+  // при потере графики вместо панели паузы сообщение ContextLost
+  if (status !== 'running' || contextLost) return null;
 
   if (mode === 'play')
     return (

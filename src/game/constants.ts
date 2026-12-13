@@ -93,6 +93,9 @@ export const CAMERA_LOOK_Z = -30;
 /** Базовый угол обзора (градусы) */
 export const CAMERA_FOV = 70;
 
+/** Предел базового угла обзора в портрете (градусы): шире — сильные искажения */
+export const CAMERA_PORTRAIT_FOV_MAX = 90;
+
 /** Добавка к углу обзора на максимальной скорости (градусы) */
 export const CAMERA_FOV_BOOST = 25;
 

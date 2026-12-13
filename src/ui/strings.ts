@@ -54,6 +54,13 @@ const ru = {
   cancel: 'Отмена',
   close: 'Закрыть',
   meters: 'м',
+  contextLost: 'Браузер сбросил графику. Ждём, пока он её вернёт, игра на паузе.',
+  noWebglTitle: 'Нужен WebGL 2',
+  noWebglText:
+    'Этот браузер или устройство не поддерживает WebGL 2, а без него трубу не нарисовать. Попробуй свежий Chrome, Firefox или Safari либо включи аппаратное ускорение в настройках браузера.',
+  errorTitle: 'Что-то пошло не так',
+  errorText: 'Игра наткнулась на ошибку. Обычно помогает перезапуск, рекорд и настройки сохранятся.',
+  reload: 'Перезапустить',
   shareText:
     'SPINDLE · счёт {score} · {distance} м · зона {zone} {zoneName} · макс. комбо {combo} · near miss {nearMisses} · flip {flipThroughs}',
 };
@@ -112,6 +119,13 @@ const en: Record<StringKey, string> = {
   cancel: 'Cancel',
   close: 'Close',
   meters: 'm',
+  contextLost: 'The browser reset the graphics. The game is paused until it comes back.',
+  noWebglTitle: 'WebGL 2 is required',
+  noWebglText:
+    'This browser or device does not support WebGL 2, and the tube cannot be drawn without it. Try an up-to-date Chrome, Firefox or Safari, or turn on hardware acceleration in the browser settings.',
+  errorTitle: 'Something went wrong',
+  errorText: 'The game hit an error. Restarting usually helps; your best score and settings are kept.',
+  reload: 'Restart',
   shareText:
     'SPINDLE · score {score} · {distance} m · zone {zone} {zoneName} · max combo {combo} · near misses {nearMisses} · flips {flipThroughs}',
 };

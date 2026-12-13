@@ -20,6 +20,9 @@ export interface GameStore extends GameSnapshot {
   /** Рекорд, загруженный из хранилища */
   setBest(n: number): void;
   pause: PauseState;
+  /** Браузер отобрал WebGL-контекст: игра на паузе, продолжить нельзя до восстановления */
+  contextLost: boolean;
+  setContextLost(lost: boolean): void;
   /** Команда интерфейса игровому циклу; цикл выполняет её в ближайшем кадре и сбрасывает */
   command: 'menu' | 'restart' | null;
   /** Пауза; только во время бега */
@@ -41,6 +44,7 @@ export function createGameStore() {
     best: 0,
     newBest: false,
     pause: PLAYING,
+    contextLost: false,
     command: null,
     sync({ status, score: raw, combo }) {
       const cur = get();
@@ -66,7 +70,15 @@ export function createGameStore() {
       if (status === 'running') set({ pause: pause(p) });
     },
     resumeGame() {
+      if (get().contextLost) return;
       set({ pause: requestResume(get().pause) });
+    },
+    setContextLost(lost) {
+      if (lost === get().contextLost) return;
+      set({ contextLost: lost });
+      // потеря ставит паузу, восстановление запускает обычный отсчёт
+      if (lost) get().pauseGame();
+      else get().resumeGame();
     },
     exitToMenu() {
       set({ pause: PLAYING, command: 'menu' });

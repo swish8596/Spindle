@@ -15,6 +15,14 @@
   --pad-left: max(12px, env(safe-area-inset-left));
 }
 
+/* без прокрутки, «резинки», выделения и лупы при долгом нажатии */
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* корень прозрачен для касаний: игровое управление не перекрывается */
 #ui {
   position: fixed;
@@ -706,6 +714,7 @@ kbd.key-wide {
 }
 
 .field-row {
+  min-height: 44px;
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
@@ -714,12 +723,12 @@ kbd.key-wide {
 
 .field input[type='range'] {
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   accent-color: var(--accent);
 }
 
 .field select {
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 10px;
   border: 2px solid color-mix(in srgb, var(--text) 35%, transparent);
   border-radius: 8px;

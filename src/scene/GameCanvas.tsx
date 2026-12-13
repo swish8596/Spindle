@@ -1,5 +1,5 @@
 // Корневой Canvas react-three-fiber, подключение сцены и игрового цикла.
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   Fragment,
   Profiler,
@@ -71,12 +71,38 @@ export type SimRef = MutableRefObject<SimState>;
 
 const storage = createStorage();
 
-/** Цвета палитры в CSS-переменные интерфейса; вызывается только во время перехода палитры */
+const themeColor = document.querySelector('meta[name="theme-color"]');
+
+/** Цвета палитры в CSS-переменные интерфейса и цвет панели браузера; только во время перехода палитры */
 function setCssColors(colors: PaletteColors): void {
   const style = document.documentElement.style;
+  const bg = '#' + colors.bg.getHexString();
   style.setProperty('--accent', '#' + colors.accent.getHexString());
   style.setProperty('--danger', '#' + colors.danger.getHexString());
-  style.setProperty('--bg', '#' + colors.bg.getHexString());
+  style.setProperty('--bg', bg);
+  themeColor?.setAttribute('content', bg);
+}
+
+/** Потеря и восстановление WebGL-контекста: пауза и сообщение, после возврата — отсчёт.
+ *  Ресурсы после восстановления three.js загружает в GPU заново сам */
+function ContextGuard() {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    const onLost = (e: Event) => {
+      // без preventDefault браузер не попытается вернуть контекст
+      e.preventDefault();
+      useGame.getState().setContextLost(true);
+    };
+    const onRestored = () => useGame.getState().setContextLost(false);
+    el.addEventListener('webglcontextlost', onLost);
+    el.addEventListener('webglcontextrestored', onRestored);
+    return () => {
+      el.removeEventListener('webglcontextlost', onLost);
+      el.removeEventListener('webglcontextrestored', onRestored);
+    };
+  }, [gl]);
+  return null;
 }
 
 const NO_FEEDBACK: readonly Feedback[] = [];
@@ -111,7 +137,10 @@ export function useSimulation(bench = false): { run: RunRef; world: WorldRef; si
     const input = readInput();
     const game = useGame.getState();
     // пока открыты настройки, нажатия не запускают забег; кнопка «Ещё раз» работает как нажатие
-    const press = (readPress() && !useSettings.getState().open) || game.command === 'restart';
+    // без графики забег тоже не стартует
+    const press =
+      (readPress() && !useSettings.getState().open && !game.contextLost) ||
+      game.command === 'restart';
     if (game.command) useGame.setState({ command: null });
     const s = sim.current;
     let r = run.current;
@@ -246,6 +275,7 @@ function Scene({
         <ZoneWave colors={colors} />
         <Effects world={world} settings={settings} />
       </Fragment>
+      <ContextGuard />
       {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
       {benchEls && <BenchProbe els={benchEls} level={level} />}
       {onQualityDrop && <AutoQuality run={run} level={level} onDrop={onQualityDrop} />}
@@ -287,6 +317,8 @@ export function GameCanvas() {
         userSelect: 'none',
         WebkitUserSelect: 'none',
       }}
+      // долгое нажатие на телефоне не открывает меню
+      onContextMenu={(e) => e.preventDefault()}
     >
       <Canvas
         dpr={[1, settings.dprMax]}
