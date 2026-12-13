@@ -101,3 +101,12 @@ export const CAMERA_DAMPING = 4;
 
 /** Размер временного куба-игрока (ед.) */
 export const PLAYER_STUB_SIZE = 0.5;
+
+/** Толщина линий на стенке трубы в долях шага сетки */
+export const TUNNEL_LINE_WIDTH = 0.03;
+
+/** Расстояние от камеры, где начинается туман (ед.) */
+export const TUNNEL_FOG_NEAR = 4;
+
+/** Расстояние от камеры, где туман полностью скрывает трубу (ед.) */
+export const TUNNEL_FOG_FAR = 240;

@@ -1,2 +1,19 @@
-// TODO: цветовые палитры зон, вся графика без внешних текстур.
-export {};
+// Цветовые палитры зон, вся графика без внешних текстур.
+
+export interface Palette {
+  /** Фон и цвет тумана */
+  bg: string;
+  /** Стена трубы */
+  wall: string;
+  /** Линии и акценты */
+  accent: string;
+  /** Опасность */
+  danger: string;
+}
+
+export const ICE: Palette = {
+  bg: '#05070d',
+  wall: '#1b2a41',
+  accent: '#7fd1ff',
+  danger: '#ff4d6d',
+};
