@@ -5,7 +5,7 @@ import {
   isMineCollisionActive,
   isWallCollisionActive,
 } from '../src/game/collision';
-import { FLIP_DURATION } from '../src/game/constants';
+import { FLIP_DURATION, FLIP_MINE_DANGER_END, FLIP_MINE_DANGER_START } from '../src/game/constants';
 import { createPlayer } from '../src/game/player';
 import type { Mine, Obstacle, PlayerState, Ring } from '../src/game/types';
 
@@ -47,8 +47,11 @@ describe('окна опасности', () => {
 
   it('мины опасны только в середине прыжка', () => {
     expect(isMineCollisionActive(createPlayer())).toBe(false);
-    for (const p of [0.1, 0.29, 0.71, 0.9]) expect(isMineCollisionActive(flying(p))).toBe(false);
-    for (const p of [0.31, 0.5, 0.69]) expect(isMineCollisionActive(flying(p))).toBe(true);
+    const [from, to] = [FLIP_MINE_DANGER_START, FLIP_MINE_DANGER_END];
+    for (const p of [0.05, from - 0.01, to + 0.01, 0.95])
+      expect(isMineCollisionActive(flying(p))).toBe(false);
+    for (const p of [from + 0.01, 0.5, to - 0.01])
+      expect(isMineCollisionActive(flying(p))).toBe(true);
   });
 });
 

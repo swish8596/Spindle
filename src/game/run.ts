@@ -1,5 +1,5 @@
 // Состояние забега: ожидание старта, бег, смерть. Связывает шаг мира с очками.
-import { DEATH_RESTART_DELAY, HIT_STOP_TIME, TIME_EPSILON } from './constants';
+import { DEATH_RESTART_DELAY, TIME_EPSILON } from './constants';
 import { zoneAt } from './difficulty';
 import { applyRingPass, totalScore, type Feedback } from './scoring';
 import type { PlayerInput } from './types';
@@ -16,8 +16,6 @@ export interface RunState {
   /** Число near-miss и flip-through за забег, для статистики */
   nearMisses: number;
   flipThroughs: number;
-  /** Оставшийся стоп-кадр после удара (с) */
-  hitStop: number;
   /** Сколько прошло с момента смерти (с) */
   deadFor: number;
   /** Индекс текущей зоны, см. zoneAt */
@@ -40,7 +38,6 @@ export function createRun(seed: number): RunState {
     bestComboInRun: 0,
     nearMisses: 0,
     flipThroughs: 0,
-    hitStop: 0,
     deadFor: 0,
     zoneIndex: 0,
     immortal: false,
@@ -67,7 +64,7 @@ export function stepRun(
   if (run.status === 'ready') return { run, feedback: NO_FEEDBACK };
   if (run.status === 'dead') {
     return {
-      run: { ...run, deadFor: run.deadFor + dt, hitStop: Math.max(0, run.hitStop - dt) },
+      run: { ...run, deadFor: run.deadFor + dt },
       feedback: NO_FEEDBACK,
     };
   }
@@ -77,7 +74,7 @@ export function stepRun(
   const hit = run.immortal ? undefined : events.find((e) => e.hit);
   if (hit) {
     return {
-      run: { ...run, world, status: 'dead', hitStop: HIT_STOP_TIME, deadFor: 0 },
+      run: { ...run, world, status: 'dead', deadFor: 0 },
       feedback: hit.kind === 'mine' ? HIT_MINE : HIT_RING,
     };
   }

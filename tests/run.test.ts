@@ -3,7 +3,6 @@ import { createBot, stepBot } from '../src/game/bot';
 import {
   DEATH_RESTART_DELAY,
   FLIP_DURATION,
-  HIT_STOP_TIME,
   MINE_RADIUS,
   ZONE_LENGTH,
   ZONE_NAMES,
@@ -71,7 +70,6 @@ describe('running', () => {
   it('hit переводит в dead', () => {
     const { run, feedback } = stepRun(withRings([ring({ gapCenter: Math.PI })]), idle, DT);
     expect(run.status).toBe('dead');
-    expect(run.hitStop).toBe(HIT_STOP_TIME);
     expect(run.deadFor).toBe(0);
     expect(feedback).toEqual([{ kind: 'hit', cause: 'ring' }]);
   });
@@ -184,12 +182,11 @@ describe('зоны', () => {
 });
 
 describe('dead', () => {
-  it('мир заморожен, deadFor растёт, hitStop убывает', () => {
+  it('мир заморожен, deadFor растёт', () => {
     const d = dead();
     const r = stepRun(d, { axis: 1, flip: true }, DT);
     expect(r.run.world).toBe(d.world);
     expect(r.run.deadFor).toBeCloseTo(DT);
-    expect(r.run.hitStop).toBeCloseTo(HIT_STOP_TIME - DT);
     expect(r.feedback).toEqual([]);
   });
 

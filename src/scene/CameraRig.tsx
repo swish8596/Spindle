@@ -18,7 +18,9 @@ import {
   CAMERA_SHAKE_AMPLITUDE,
   CAMERA_SHAKE_FREQ_X,
   CAMERA_SHAKE_FREQ_Y,
+  CAMERA_SHAKE_SPEED_GAIN,
   CAMERA_SHAKE_TIME,
+  HIT_STOP_TIME,
   CAMERA_Z,
   TUBE_RADIUS,
   ZONE_FOV_BOOST,
@@ -41,8 +43,9 @@ export function CameraRig({ world }: { world: WorldRef }) {
   const wasFlipping = useRef(false);
   // время с последнего приземления (с)
   const sinceLanding = useRef(Infinity);
-  // оставшееся время тряски (с)
+  // оставшееся время тряски и стоп-кадра перед ней (с)
   const shake = useRef(0);
+  const hitStop = useRef(0);
   // время с начала смены зоны (с)
   const sinceZone = useRef(Infinity);
 
@@ -50,7 +53,10 @@ export function CameraRig({ world }: { world: WorldRef }) {
     if (reducedMotion) return;
     return feedbackBus.on((f) => {
       if (typeof f !== 'object') return;
-      if (f.kind === 'hit') shake.current = CAMERA_SHAKE_TIME;
+      if (f.kind === 'hit') {
+        shake.current = CAMERA_SHAKE_TIME;
+        hitStop.current = HIT_STOP_TIME;
+      }
       if (f.kind === 'zone') sinceZone.current = 0;
     });
   }, [reducedMotion]);
@@ -94,9 +100,14 @@ export function CameraRig({ world }: { world: WorldRef }) {
         : 0;
     camera.fov = baseFov.current + flipFov + zoneFov;
 
-    // линейно затухающая тряска; идёт и во время стоп-кадра, потому что рендер не стоит
-    shake.current = Math.max(0, shake.current - delta);
-    const amp = (CAMERA_SHAKE_AMPLITUDE * shake.current) / CAMERA_SHAKE_TIME;
+    // линейно затухающая тряска после стоп-кадра; на скорости сильнее, потому что обзор шире
+    const stopped = hitStop.current > 0;
+    hitStop.current = Math.max(0, hitStop.current - delta);
+    if (!stopped) shake.current = Math.max(0, shake.current - delta);
+    const amp = stopped
+      ? 0
+      : ((CAMERA_SHAKE_AMPLITUDE * shake.current) / CAMERA_SHAKE_TIME) *
+        (1 + CAMERA_SHAKE_SPEED_GAIN * speedRatio(w.speed));
     const t = state.clock.elapsedTime;
     camera.position.set(
       amp * Math.sin(CAMERA_SHAKE_FREQ_X * t),

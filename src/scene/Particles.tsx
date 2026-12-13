@@ -19,6 +19,7 @@ import {
   FLIP_SPARK_SPEED,
   HIT_SHARDS,
   HIT_SHARD_SPEED,
+  HIT_STOP_TIME,
   NEAR_MISS_SPARKS,
   NEAR_MISS_SPARK_SPEED,
   PARTICLE_LIFE_MAX,
@@ -106,6 +107,8 @@ export function Particles({
   // так позиция игрока берётся из мира того же шага, что и событие
   const pending = useRef({ near: 0, flip: 0, hit: 0 });
   const sinceHit = useRef(Infinity);
+  // оставшийся стоп-кадр удара: осколки уже видны, но ещё не летят (с)
+  const hitStop = useRef(0);
 
   const state = useMemo(() => createState(count, colors), [count, colors]);
 
@@ -195,21 +198,26 @@ export function Particles({
         p.hit = 0;
         burst(s, DANGER, HIT_SHARDS, HIT_SHARD_SPEED);
         sinceHit.current = 0;
+        hitStop.current = HIT_STOP_TIME;
         wave.position.set(pos.x, pos.y, 0);
       }
     }
 
+    // в стоп-кадре время частиц и волны стоит
+    const step = hitStop.current > 0 ? 0 : delta;
+    hitStop.current = Math.max(0, hitStop.current - delta);
+
     let alive = 0;
     for (let i = 0; i < count; i++) {
       const life = s.life[i]!;
-      const age = Math.min(life, s.age[i]! + delta);
+      const age = Math.min(life, s.age[i]! + step);
       s.age[i] = age;
       // аддитивное смешивание: погасить — значит затемнить цвет
       const fade = 1 - age / life;
       if (fade > 0) alive++;
-      s.px[i] = s.px[i]! + s.vx[i]! * delta;
-      s.py[i] = s.py[i]! + s.vy[i]! * delta;
-      s.pz[i] = s.pz[i]! + s.vz[i]! * delta;
+      s.px[i] = s.px[i]! + s.vx[i]! * step;
+      s.py[i] = s.py[i]! + s.vy[i]! * step;
+      s.pz[i] = s.pz[i]! + s.vz[i]! * step;
       dummy.position.set(s.px[i]!, s.py[i]!, s.pz[i]!);
       dummy.scale.setScalar(fade);
       dummy.updateMatrix();
@@ -221,7 +229,7 @@ export function Particles({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 
-    sinceHit.current += delta;
+    sinceHit.current += step;
     const k = sinceHit.current / SHOCKWAVE_TIME;
     wave.visible = k < 1;
     if (wave.visible) {

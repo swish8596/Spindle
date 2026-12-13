@@ -4,6 +4,8 @@ import {
   ANGULAR_ACCEL,
   FLIP_COOLDOWN,
   FLIP_DURATION,
+  FLIP_MINE_DANGER_START,
+  FLIP_WALL_SAFE_START,
   MAX_ANGULAR_SPEED,
   PLAYER_HEIGHT_OFFSET,
   TUBE_RADIUS,
@@ -11,6 +13,7 @@ import {
 import {
   canFlip,
   createPlayer,
+  flipEase,
   flipProgress,
   playerPosition,
   stepPlayer,
@@ -220,5 +223,29 @@ describe('playerPosition', () => {
     const out = { x: 0, y: 0 };
     expect(playerPosition(createPlayer(), out)).toBe(out);
     expect(out.y).toBeCloseTo(-r);
+  });
+});
+
+describe('flipEase', () => {
+  it('0 и 1 на концах, 0.5 в середине, симметрична', () => {
+    expect(flipEase(0)).toBe(0);
+    expect(flipEase(1)).toBe(1);
+    expect(flipEase(0.5)).toBeCloseTo(0.5);
+    for (const t of [0.1, 0.25, 0.4]) expect(flipEase(t) + flipEase(1 - t)).toBeCloseTo(1);
+  });
+
+  it('стартует быстрее smoothstep: через 50 мс игрок ушёл от стены заметнее', () => {
+    const t = 0.05 / FLIP_DURATION;
+    expect(flipEase(t)).toBeGreaterThan(1.5 * t * t * (3 - 2 * t));
+  });
+
+  it('монотонно растёт', () => {
+    for (let t = 0; t < 1; t += 0.01) expect(flipEase(t + 0.01)).toBeGreaterThan(flipEase(t));
+  });
+
+  it('на границах окон игрок там же, где при прежней кривой smoothstep (окна 0.2 и 0.3)', () => {
+    const ss = (t: number) => t * t * (3 - 2 * t);
+    expect(flipEase(FLIP_WALL_SAFE_START)).toBeCloseTo(ss(0.2), 2);
+    expect(flipEase(FLIP_MINE_DANGER_START)).toBeCloseTo(ss(0.3), 2);
   });
 });

@@ -5,6 +5,7 @@ import {
   ANGULAR_DAMPING,
   FLIP_COOLDOWN,
   FLIP_DURATION,
+  FLIP_EASE_SMOOTHNESS,
   MAX_ANGULAR_SPEED,
   PLAYER_HEIGHT_OFFSET,
   TIME_EPSILON,
@@ -12,8 +13,16 @@ import {
 } from './constants';
 import type { PlayerInput, PlayerState } from './types';
 
-import { clamp } from './math';
+import { clamp, lerp } from './math';
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * Доля пути прыжка при прогрессе t: смесь линейной и smoothstep. Симметрична (середина — центр трубы),
+ * стартует с ненулевой скоростью и мягко приземляется.
+ */
+export function flipEase(t: number): number {
+  return lerp(t, smoothstep(t), FLIP_EASE_SMOOTHNESS);
+}
 
 export function createPlayer(angle = 0): PlayerState {
   return { angle, angularVelocity: 0, flip: null, flipCooldown: 0 };
@@ -38,7 +47,7 @@ export function playerPosition(
   state: PlayerState,
   out: { x: number; y: number } = { x: 0, y: 0 },
 ): { x: number; y: number } {
-  const s = state.flip ? 1 - 2 * smoothstep(flipProgress(state)) : 1;
+  const s = state.flip ? 1 - 2 * flipEase(flipProgress(state)) : 1;
   const a = state.flip ? state.flip.fromAngle : state.angle;
   const r = (TUBE_RADIUS - PLAYER_HEIGHT_OFFSET) * s;
   out.x = r * Math.sin(a);
@@ -85,7 +94,7 @@ function advanceFlip(
   }
   return {
     ...state,
-    angle: normalizeAngle(fromAngle + Math.PI * smoothstep(elapsed / FLIP_DURATION)),
+    angle: normalizeAngle(fromAngle + Math.PI * flipEase(elapsed / FLIP_DURATION)),
     flip: { elapsed, fromAngle },
   };
 }

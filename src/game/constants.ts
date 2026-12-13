@@ -18,6 +18,9 @@ export const ANGULAR_DAMPING = 10;
 /** Длительность прыжка через центр трубы (с) */
 export const FLIP_DURATION = 0.38;
 
+/** Кривая прыжка: доля smoothstep в смеси с линейной (0 — линейная, 1 — smoothstep). Меньше 1 — игрок сразу заметно отрывается от стены */
+export const FLIP_EASE_SMOOTHNESS = 0.5;
+
 /** Перезарядка прыжка, отсчёт начинается после приземления (с) */
 export const FLIP_COOLDOWN = 1.15;
 
@@ -27,17 +30,20 @@ export const FLIP_BUFFER_TIME = 0.12;
 /** На сколько центр игрока приподнят над стенкой (ед.) */
 export const PLAYER_HEIGHT_OFFSET = 0.45;
 
+// Окна заданы по времени прыжка, а подобраны по положению игрока: на их границах он там же,
+// где был при прежней кривой smoothstep (окна 0.2–0.8 и 0.3–0.7). Меняя FLIP_EASE_SMOOTHNESS, пересчитать.
+
 /** Начало окна прогресса прыжка, в котором стены и кольца не опасны */
-export const FLIP_WALL_SAFE_START = 0.2;
+export const FLIP_WALL_SAFE_START = 0.15;
 
 /** Конец окна прогресса прыжка, в котором стены и кольца не опасны */
-export const FLIP_WALL_SAFE_END = 0.8;
+export const FLIP_WALL_SAFE_END = 0.85;
 
 /** Начало окна прогресса прыжка, в котором опасны мины в центре */
-export const FLIP_MINE_DANGER_START = 0.3;
+export const FLIP_MINE_DANGER_START = 0.26;
 
 /** Конец окна прогресса прыжка, в котором опасны мины в центре */
-export const FLIP_MINE_DANGER_END = 0.7;
+export const FLIP_MINE_DANGER_END = 0.74;
 
 /** Запас до края разрыва, при котором проход считается near miss (рад) */
 export const NEAR_MISS_MARGIN = 0.12;
@@ -230,6 +236,10 @@ export const RING_SEGMENTS = 96;
 /** Ширина светящегося края проёма (рад) */
 export const RING_GAP_EDGE = 0.05;
 
+/** Рост ширины края проёма с расстоянием от камеры (рад на ед.) и её предел (рад): издалека край не тоньше, чем на 20 ед. */
+export const RING_GAP_EDGE_PER_DEPTH = 0.0025;
+export const RING_GAP_EDGE_MAX = 0.2;
+
 /** Ширина яркой кромки по внутреннему краю кольца (ед.) */
 export const RING_RIM_WIDTH = 0.12;
 
@@ -253,7 +263,7 @@ export const RING_BASE_POINTS = 10;
 /** Очки за пролёт кольца в прыжке через центр */
 export const FLIP_THROUGH_POINTS = 25;
 
-/** Стоп-кадр после удара (с) */
+/** Стоп-кадр после удара: осколки висят и тряска ждёт, потом разлетаются (с) */
 export const HIT_STOP_TIME = 0.12;
 
 /** Обратный отсчёт после паузы перед возвращением управления (с), по секунде на цифру */
@@ -267,6 +277,9 @@ export const CAMERA_SHAKE_TIME = 0.25;
 
 /** Начальная амплитуда тряски камеры (ед.) */
 export const CAMERA_SHAKE_AMPLITUDE = 0.25;
+
+/** Прибавка к амплитуде тряски на максимальной скорости, доля: обзор там шире, и та же тряска выглядит слабее */
+export const CAMERA_SHAKE_SPEED_GAIN = 0.6;
 
 /** Частоты тряски камеры по X и Y, несоизмеримые, чтобы путь не повторялся (рад/с) */
 export const CAMERA_SHAKE_FREQ_X = 47;
