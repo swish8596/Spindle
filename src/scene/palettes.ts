@@ -9,6 +9,8 @@ export interface Palette {
   accent: string;
   /** Опасность */
   danger: string;
+  /** Светлый контур игрока */
+  light: string;
 }
 
 export const ICE: Palette = {
@@ -16,4 +18,5 @@ export const ICE: Palette = {
   wall: '#1b2a41',
   accent: '#7fd1ff',
   danger: '#ff4d6d',
+  light: '#eaf8ff',
 };
