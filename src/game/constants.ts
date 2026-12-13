@@ -390,3 +390,38 @@ export const SHOCKWAVE_OPACITY = 0.8;
 
 /** Прозрачность неподвижных скоростных линий при prefers-reduced-motion */
 export const SPEED_LINE_REDUCED_OPACITY = 0.06;
+
+// ---- Зимний декор новогодней темы ----
+
+/** Доля пересечений сетки туннеля с огоньком и радиус огонька (ед.) */
+export const WALL_BULB_SHARE = 0.4;
+export const WALL_BULB_RADIUS = 0.13;
+
+/** Глубина мерцания огоньков (0 — горят ровно) */
+export const BULB_TWINKLE_DEPTH = 0.55;
+
+/** Кольца-леденцы: число полос на оборот и их наклон (оборотов полосы на ед. радиуса) */
+export const CANDY_STRIPES = 28;
+export const CANDY_SLANT = 2.5;
+
+/** Огоньки по краю кольца: число на оборот, отступ от внутреннего края и радиус (ед.) */
+export const RING_BULBS = 36;
+export const RING_BULB_OFFSET = 0.22;
+export const RING_BULB_RADIUS = 0.13;
+
+/** Ёлочный шар вместо мины: полуширина пояска и начало колпачка в долях радиуса */
+export const ORNAMENT_BAND = 0.14;
+export const ORNAMENT_CAP = 0.8;
+
+/** Снегопад: размер хлопьев (ед.), скорость падения и бокового качания (ед./с), радиус области (ед.) */
+export const SNOW_SIZE = 0.09;
+
+/** Наибольший размер снежинки на экране (CSS px): у самой камеры хлопья не раздуваются в пятна */
+export const SNOW_MAX_PX = 7;
+export const SNOW_FALL_SPEED = 1.4;
+export const SNOW_SWAY = 0.6;
+export const SNOW_RADIUS = 5.6;
+
+/** Глубина области снегопада перед камерой (ед.) и доля скорости мира, с которой снег летит навстречу */
+export const SNOW_SPAN = 90;
+export const SNOW_WORLD_FACTOR = 0.9;

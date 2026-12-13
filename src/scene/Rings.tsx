@@ -1,5 +1,6 @@
 // Кольца с разрывом: один InstancedMesh (плоский annulus + полоса), проём вырезается в шейдере точно до угла.
 // Врата (aSpin != 0) окрашены цветом gate, у краёв проёма бегут штрихи в сторону вращения.
+// В зимней теме кольца — леденцы в косую полоску, по внутреннему краю горит гирлянда.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import {
@@ -12,11 +13,17 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
+  BULB_TWINKLE_DEPTH,
+  CANDY_SLANT,
+  CANDY_STRIPES,
   GATE_DASH_BAND,
   GATE_DASH_COUNT,
   GATE_DASH_SPEED,
   MAX_RINGS_ALIVE,
   RING_BAND_LENGTH,
+  RING_BULB_OFFSET,
+  RING_BULB_RADIUS,
+  RING_BULBS,
   RING_DEPTH,
   RING_GAP_EDGE,
   RING_OUTER_OVERLAP,
@@ -26,6 +33,8 @@ import {
   TUNNEL_FOG_FAR,
   TUNNEL_FOG_NEAR,
 } from '../game/constants';
+import { prefersReducedMotion } from '../platform/device';
+import { FESTIVE_GLSL } from './festive';
 import type { WorldRef } from './GameCanvas';
 import type { PaletteColors } from './paletteController';
 
@@ -67,10 +76,21 @@ const fragmentShader = /* glsl */ `
   uniform float uGapEdge;
   uniform float uFogNear;
   uniform float uFogFar;
+  uniform float uWinter;
+  uniform float uTwinkle;
+  uniform float uCandyStripes;
+  uniform float uCandySlant;
+  uniform float uBulbs;
+  uniform float uBulbOffset;
+  uniform float uBulbRadius;
 
   const float PI = 3.141592653589793;
   // яркость тела кольца относительно цвета опасности
   const float BODY_BRIGHTNESS = 0.3;
+  // яркость тела леденца: светлее обычного, белые полосы видны издалека
+  const float CANDY_BRIGHTNESS = 0.5;
+  const vec3 SNOW = vec3(1.0);
+  ${FESTIVE_GLSL}
 
   void main() {
     // угол как в логике: 0 — дно (0, -R), положительный — вправо
@@ -79,14 +99,30 @@ const fragmentShader = /* glsl */ `
     float beyond = d - vGap.y * 0.5;
     if (beyond < 0.0) discard;
 
-    float rim = 1.0 - smoothstep(0.0, uRimWidth, length(vLocal) - uInnerRadius);
+    float r = length(vLocal);
+    float rim = 1.0 - smoothstep(0.0, uRimWidth, r - uInnerRadius);
     float gate = vSpin != 0.0 ? 1.0 : 0.0;
     vec3 base = mix(uDanger, uGate, gate);
     vec3 col = mix(base * BODY_BRIGHTNESS, base, rim);
+    if (uWinter > 0.0) {
+      // леденец: косые полосы цвета кольца и белого
+      float stripe = step(0.5, fract(a / (2.0 * PI) * uCandyStripes + r * uCandySlant));
+      vec3 candy = mix(base, SNOW, stripe) * mix(CANDY_BRIGHTNESS, 1.0, rim);
+      col = mix(col, candy, uWinter);
+    }
     // штрихи у краёв проёма бегут по углу в сторону вращения
     float dash = step(0.5, fract(a / (2.0 * PI) * uDashCount - uTime * uDashSpeed * sign(vSpin)));
     col = mix(col, uGate, gate * dash * (1.0 - smoothstep(0.0, uDashBand, beyond)));
     col = mix(col, uAccent, 1.0 - smoothstep(0.0, uGapEdge, beyond));
+
+    if (uWinter > 0.0) {
+      // гирлянда по внутреннему краю; цвета свои у каждого кольца (по центру проёма)
+      float stepA = 2.0 * PI / uBulbs;
+      float k = floor(a / stepA + 0.5);
+      vec2 off = vec2((a - k * stepA) * r, r - uInnerRadius - uBulbOffset);
+      float h = festiveHash(vec2(mod(k, uBulbs), vGap.x));
+      col = mix(col, bulbLight(h, uTime, uTwinkle), bulb(length(off), uBulbRadius) * uWinter);
+    }
 
     float fog = smoothstep(uFogNear, uFogFar, vDepth);
     gl_FragColor = vec4(mix(col, uBg, sqrt(fog)), 1.0);
@@ -94,7 +130,15 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function Rings({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
+export function Rings({
+  world,
+  colors,
+  winter,
+}: {
+  world: WorldRef;
+  colors: PaletteColors;
+  winter: { value: number };
+}) {
   const mesh = useMemo(() => {
     const disc = new RingGeometry(INNER_RADIUS, TUBE_RADIUS + RING_OUTER_OVERLAP, RING_SEGMENTS);
     // полоса по внутреннему краю, ось цилиндра Y → ось трубы Z
@@ -136,6 +180,14 @@ export function Rings({ world, colors }: { world: WorldRef; colors: PaletteColor
         uGapEdge: { value: RING_GAP_EDGE },
         uFogNear: { value: TUNNEL_FOG_NEAR },
         uFogFar: { value: TUNNEL_FOG_FAR },
+        uWinter: winter,
+        // при reduced motion огоньки горят ровно
+        uTwinkle: { value: prefersReducedMotion() ? 0 : BULB_TWINKLE_DEPTH },
+        uCandyStripes: { value: CANDY_STRIPES },
+        uCandySlant: { value: CANDY_SLANT },
+        uBulbs: { value: RING_BULBS },
+        uBulbOffset: { value: RING_BULB_OFFSET },
+        uBulbRadius: { value: RING_BULB_RADIUS },
       },
     });
 
@@ -144,7 +196,7 @@ export function Rings({ world, colors }: { world: WorldRef; colors: PaletteColor
     m.frustumCulled = false;
     m.count = 0;
     return m;
-  }, [colors]);
+  }, [colors, winter]);
 
   useEffect(
     () => () => {

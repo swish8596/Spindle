@@ -19,6 +19,8 @@ function toColors(p: Palette): PaletteColors {
 export interface PaletteController {
   /** Текущие цвета; объекты постоянны, меняются только их значения */
   readonly colors: PaletteColors;
+  /** Доля зимнего декора 0..1, плавно меняется вместе с цветами; объект — общий uniform шейдеров */
+  readonly winter: { value: number };
   /** Переход к палитре зоны zone в теме theme (за PALETTE_TRANSITION_TIME, smoothstep) и шаг по времени */
   update(theme: number, zone: number, dt: number): void;
 }
@@ -30,16 +32,21 @@ export function createPaletteController(theme = DEFAULT_THEME): PaletteControlle
   const first = THEMES[theme]!.zones[0]!;
   const colors = toColors(first);
   const from = toColors(first);
+  const winterOf = (th: number) => (THEMES[th]!.winter ? 1 : 0);
+  const winter = { value: winterOf(theme) };
+  let fromWinter = winter.value;
   let targetTheme = theme;
   let targetZone = 0;
   let t = 1;
 
   return {
     colors,
+    winter,
     update(theme, zone, dt) {
       if (theme !== targetTheme || zone !== targetZone) {
         // переход начинается с текущего цвета, даже если прошлый не закончился
         for (const k of PALETTE_KEYS) from[k].copy(colors[k]);
+        fromWinter = winter.value;
         targetTheme = theme;
         targetZone = zone;
         t = 0;
@@ -49,6 +56,7 @@ export function createPaletteController(theme = DEFAULT_THEME): PaletteControlle
       const s = MathUtils.smoothstep(t, 0, 1);
       const to = targets[targetTheme]![targetZone]!;
       for (const k of PALETTE_KEYS) colors[k].lerpColors(from[k], to[k], s);
+      winter.value = fromWinter + (winterOf(targetTheme) - fromWinter) * s;
     },
   };
 }

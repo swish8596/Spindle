@@ -10,6 +10,7 @@ describe('settingsFor', () => {
       chroma: true,
       particles: 200,
       speedLines: 80,
+      snow: 400,
     });
   });
 
@@ -21,6 +22,7 @@ describe('settingsFor', () => {
       chroma: false,
       particles: 100,
       speedLines: 50,
+      snow: 250,
     });
   });
 
@@ -32,6 +34,7 @@ describe('settingsFor', () => {
       chroma: false,
       particles: 40,
       speedLines: 24,
+      snow: 120,
     });
   });
 });

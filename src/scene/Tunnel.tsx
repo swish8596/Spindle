@@ -1,8 +1,10 @@
 // Бесконечная труба: один открытый цилиндр, сетка линий и туман рисуются шейдером.
+// В зимней теме на пересечениях сетки горят огоньки гирлянды.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BackSide, CylinderGeometry, ShaderMaterial } from 'three';
 import {
+  BULB_TWINKLE_DEPTH,
   TUBE_RADIUS,
   TUNNEL_FAR_Z,
   TUNNEL_FOG_FAR,
@@ -12,9 +14,16 @@ import {
   TUNNEL_NEAR_Z,
   TUNNEL_RADIAL_SEGMENTS,
   TUNNEL_RING_SPACING,
+  WALL_BULB_RADIUS,
+  WALL_BULB_SHARE,
 } from '../game/constants';
+import { prefersReducedMotion } from '../platform/device';
+import { FESTIVE_GLSL } from './festive';
 import type { WorldRef } from './GameCanvas';
 import type { PaletteColors } from './paletteController';
+
+// огоньки привязаны к номеру кольца сетки в мире; по модулю, чтобы float не терял точность
+const CELL_WRAP = 4096;
 
 const vertexShader = /* glsl */ `
   varying vec2 vGrid;
@@ -43,6 +52,16 @@ const fragmentShader = /* glsl */ `
   uniform float uFogFar;
   // доля бита музыки 0..1, слегка поднимает яркость линий; задаёт звук (этап 8)
   uniform float uBeat;
+  uniform float uWinter;
+  uniform float uTime;
+  uniform float uTwinkle;
+  uniform float uScrollCell;
+  uniform float uLongLines;
+  uniform float uRingSpacing;
+  uniform float uCellWidth;
+  uniform float uBulbShare;
+  uniform float uBulbRadius;
+  ${FESTIVE_GLSL}
 
   // насколько бит поднимает яркость линий
   const float BEAT_BOOST = 0.35;
@@ -68,6 +87,17 @@ const fragmentShader = /* glsl */ `
     float longLine = gridLine(vGrid.x) * LONG_LINE_BRIGHTNESS;
     float line = min(1.0, max(ring, longLine) * (1.0 + BEAT_BOOST * uBeat));
     vec3 col = mix(uWall * WALL_BRIGHTNESS, uAccent, line);
+
+    if (uWinter > 0.0) {
+      // ближайшее пересечение сетки; номер по окружности замкнут, по длине привязан к миру
+      vec2 cell = floor(vGrid + 0.5);
+      vec2 id = vec2(mod(cell.x, uLongLines), cell.y - uScrollCell);
+      vec2 off = (vGrid - cell) * vec2(uCellWidth, uRingSpacing);
+      float h = festiveHash(id);
+      float lit = step(1.0 - uBulbShare, festiveHash(id + 17.0));
+      float b = bulb(length(off), uBulbRadius) * lit * uWinter;
+      col = mix(col, bulbLight(h, uTime, uTwinkle), b);
+    }
     float fog = smoothstep(uFogNear, uFogFar, vDepth);
     gl_FragColor = vec4(mix(col, uBg, sqrt(fog)), 1.0);
     // цвета палитры в линейном пространстве: переводим в выходное, как у фона сцены
@@ -75,7 +105,15 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function Tunnel({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
+export function Tunnel({
+  world,
+  colors,
+  winter,
+}: {
+  world: WorldRef;
+  colors: PaletteColors;
+  winter: { value: number };
+}) {
   const geometry = useMemo(() => {
     const g = new CylinderGeometry(
       TUBE_RADIUS,
@@ -105,21 +143,32 @@ export function Tunnel({ world, colors }: { world: WorldRef; colors: PaletteColo
           uFogNear: { value: TUNNEL_FOG_NEAR },
           uFogFar: { value: TUNNEL_FOG_FAR },
           uBeat: { value: 0 },
+          uWinter: winter,
+          uTime: { value: 0 },
+          // при reduced motion огоньки горят ровно
+          uTwinkle: { value: prefersReducedMotion() ? 0 : BULB_TWINKLE_DEPTH },
+          uScrollCell: { value: 0 },
+          uCellWidth: { value: (2 * Math.PI * TUBE_RADIUS) / TUNNEL_LONG_LINES },
+          uBulbShare: { value: WALL_BULB_SHARE },
+          uBulbRadius: { value: WALL_BULB_RADIUS },
           // ссылки на общие цвета: смена палитры видна без пересоздания материала
           uBg: { value: colors.bg },
           uWall: { value: colors.wall },
           uAccent: { value: colors.accent },
         },
       }),
-    [colors],
+    [colors, winter],
   );
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
+    const d = world.current.distance;
     // по модулю шага сетки, чтобы uniform не рос и не терял точность
-    material.uniforms.uScroll!.value = world.current.distance % TUNNEL_RING_SPACING;
+    material.uniforms.uScroll!.value = d % TUNNEL_RING_SPACING;
+    material.uniforms.uScrollCell!.value = Math.floor(d / TUNNEL_RING_SPACING) % CELL_WRAP;
+    material.uniforms.uTime!.value = clock.elapsedTime;
   });
 
   return <mesh geometry={geometry} material={material} frustumCulled={false} />;

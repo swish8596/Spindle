@@ -55,6 +55,8 @@ export interface Theme {
   /** Название для игрока */
   name: string;
   zones: readonly Palette[];
+  /** Зимний декор: гирлянды, кольца-леденцы, мины-шары, снегопад, конфетти */
+  winter?: boolean;
 }
 
 export const THEMES: readonly Theme[] = [
@@ -62,6 +64,7 @@ export const THEMES: readonly Theme[] = [
   {
     id: 'new-year',
     name: 'Новый год',
+    winter: true,
     zones: [
       // снежная ночь
       { bg: '#060b18', wall: '#1d3357', accent: '#bcd9ff', danger: '#ff3b4f', gate: '#ffd34d' },

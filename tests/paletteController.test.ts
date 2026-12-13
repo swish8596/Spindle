@@ -39,6 +39,20 @@ describe('createPaletteController', () => {
     expect(hex(c.colors.bg)).toBe(THEMES[ny]!.zones[2]!.bg);
   });
 
+  it('зимний декор плавно включается с новогодней темой и выключается с классикой', () => {
+    const c = createPaletteController();
+    expect(c.winter.value).toBe(0);
+    const ny = themeIndexById('new-year');
+    c.update(ny, 0, PALETTE_TRANSITION_TIME / 2);
+    expect(c.winter.value).toBeGreaterThan(0);
+    expect(c.winter.value).toBeLessThan(1);
+    c.update(ny, 0, PALETTE_TRANSITION_TIME);
+    expect(c.winter.value).toBe(1);
+    c.update(0, 0, PALETTE_TRANSITION_TIME);
+    expect(c.winter.value).toBe(0);
+    expect(createPaletteController(ny).winter.value).toBe(1);
+  });
+
   it('стартовая тема ставится сразу, без перехода', () => {
     const ny = themeIndexById('new-year');
     const c = createPaletteController(ny);

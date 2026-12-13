@@ -65,8 +65,8 @@ function createState(count: number, colors: PaletteColors) {
 }
 type State = ReturnType<typeof createState>;
 
-/** Частица из точки pos */
-function spawn(s: State, tone: number, vx: number, vy: number, vz: number) {
+/** Частица из точки pos; confetti — случайный цвет из палитры вместо tone */
+function spawn(s: State, tone: number, vx: number, vy: number, vz: number, confetti = false) {
   const i = acquire(s.pool);
   s.px[i] = pos.x;
   s.py[i] = pos.y;
@@ -76,27 +76,29 @@ function spawn(s: State, tone: number, vx: number, vy: number, vz: number) {
   s.vz[i] = vz;
   s.age[i] = 0;
   s.life[i] = PARTICLE_LIFE_MIN + Math.random() * (PARTICLE_LIFE_MAX - PARTICLE_LIFE_MIN);
-  s.tone[i] = tone;
+  s.tone[i] = confetti ? Math.floor(Math.random() * s.palette.length) : tone;
 }
 
 /** n частиц в случайных направлениях со скоростью от половины до max */
-function burst(s: State, tone: number, n: number, max: number) {
+function burst(s: State, tone: number, n: number, max: number, confetti = false) {
   for (let k = 0; k < n; k++) {
     const u = Math.random() * 2 - 1;
     const phi = Math.random() * Math.PI * 2;
     const r = Math.sqrt(1 - u * u);
     const v = max * (0.5 + 0.5 * Math.random());
-    spawn(s, tone, v * r * Math.cos(phi), v * r * Math.sin(phi), v * u);
+    spawn(s, tone, v * r * Math.cos(phi), v * r * Math.sin(phi), v * u, confetti);
   }
 }
 
 export function Particles({
   world,
   colors,
+  winter,
   count,
 }: {
   world: WorldRef;
   colors: PaletteColors;
+  winter: { value: number };
   count: number;
 }) {
   // события копятся в обработчике шины и рождают частицы в кадре:
@@ -163,12 +165,22 @@ export function Particles({
 
     if (p.near + p.flip + p.hit > 0) {
       playerPosition(world.current.player, pos);
-      for (; p.near > 0; p.near--) burst(s, ACCENT, NEAR_MISS_SPARKS, NEAR_MISS_SPARK_SPEED);
+      // зимой искры — разноцветное конфетти; осколки удара остаются цвета опасности
+      const confetti = winter.value > 0.5;
+      for (; p.near > 0; p.near--)
+        burst(s, ACCENT, NEAR_MISS_SPARKS, NEAR_MISS_SPARK_SPEED, confetti);
       for (; p.flip > 0; p.flip--) {
         // ровное кольцо в плоскости сечения трубы
         for (let k = 0; k < FLIP_SPARKS; k++) {
           const a = (k / FLIP_SPARKS) * Math.PI * 2;
-          spawn(s, GATE, FLIP_SPARK_SPEED * Math.cos(a), FLIP_SPARK_SPEED * Math.sin(a), 0);
+          spawn(
+            s,
+            GATE,
+            FLIP_SPARK_SPEED * Math.cos(a),
+            FLIP_SPARK_SPEED * Math.sin(a),
+            0,
+            confetti,
+          );
         }
       }
       if (p.hit > 0) {

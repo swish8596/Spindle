@@ -1,4 +1,5 @@
 // Мины в центре трубы: один InstancedMesh, тело-икосаэдр и каркасная оболочка в общей геометрии.
+// В зимней теме мина — ёлочный шар: золотой поясок, колпачок и золотая проволока оболочки.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import {
@@ -17,6 +18,8 @@ import {
   MINE_RADIUS,
   MINE_SHELL_SCALE,
   MINE_SPIN_SPEED,
+  ORNAMENT_BAND,
+  ORNAMENT_CAP,
   TUNNEL_FOG_FAR,
   TUNNEL_FOG_NEAR,
   WIRE_EDGE_PX,
@@ -31,10 +34,13 @@ const vertexShader = /* glsl */ `
   varying vec3 vBary;
   varying float vShell;
   varying float vDepth;
+  varying vec3 vDir;
 
   void main() {
     vBary = aBary;
     vShell = aShell;
+    // направление от центра в своих осях: поясок и колпачок вращаются вместе с шаром
+    vDir = normalize(position);
     vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
     vDepth = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -45,6 +51,10 @@ const fragmentShader = /* glsl */ `
   varying vec3 vBary;
   varying float vShell;
   varying float vDepth;
+  varying vec3 vDir;
+  uniform float uWinter;
+  uniform float uBand;
+  uniform float uCap;
   uniform vec3 uBg;
   uniform vec3 uDanger;
   uniform vec3 uAccent;
@@ -57,12 +67,27 @@ const fragmentShader = /* glsl */ `
   const float BODY_BRIGHTNESS = 0.55;
   // насколько светлее акцента рёбра оболочки
   const float LIGHT_MIX = 0.75;
+  const vec3 GOLD = vec3(1.0, 0.62, 0.12);
+  // яркость шара относительно цвета опасности и сила блика
+  const float ORNAMENT_BRIGHTNESS = 0.75;
+  const float GLINT = 0.8;
 
   void main() {
     float edge = wireEdge(vBary, uEdgePx);
     // от оболочки остаются только рёбра
     if (vShell > 0.5 && edge < 0.05) discard;
     vec3 col = vShell > 0.5 ? mix(uAccent, vec3(1.0), LIGHT_MIX) : mix(uDanger * BODY_BRIGHTNESS, uDanger, edge);
+    if (uWinter > 0.0) {
+      float aa = fwidth(vDir.y);
+      float gold = max(
+        1.0 - smoothstep(uBand - aa, uBand + aa, abs(vDir.y)),
+        smoothstep(uCap - aa, uCap + aa, vDir.y)
+      );
+      // блик с одной стороны шара: стекло, а не плоская заливка
+      float glint = pow(max(0.0, dot(vDir, normalize(vec3(-0.5, 0.6, 0.6)))), 12.0) * GLINT;
+      vec3 ornament = mix(uDanger * ORNAMENT_BRIGHTNESS, GOLD, gold) + glint;
+      col = mix(col, vShell > 0.5 ? GOLD : ornament, uWinter);
+    }
     float fog = smoothstep(uFogNear, uFogFar, vDepth);
     gl_FragColor = vec4(mix(col, uBg, sqrt(fog)), 1.0);
     #include <colorspace_fragment>
@@ -81,7 +106,15 @@ function part(radius: number, shell: number) {
 
 const dummy = new Object3D();
 
-export function Mines({ world, colors }: { world: WorldRef; colors: PaletteColors }) {
+export function Mines({
+  world,
+  colors,
+  winter,
+}: {
+  world: WorldRef;
+  colors: PaletteColors;
+  winter: { value: number };
+}) {
   const mesh = useMemo(() => {
     const body = part(MINE_RADIUS, 0);
     const shell = part(MINE_RADIUS * MINE_SHELL_SCALE, 1);
@@ -99,13 +132,16 @@ export function Mines({ world, colors }: { world: WorldRef; colors: PaletteColor
         uEdgePx: { value: WIRE_EDGE_PX },
         uFogNear: { value: TUNNEL_FOG_NEAR },
         uFogFar: { value: TUNNEL_FOG_FAR },
+        uWinter: winter,
+        uBand: { value: ORNAMENT_BAND },
+        uCap: { value: ORNAMENT_CAP },
       },
     });
     const m = new InstancedMesh(geometry, material, MAX_MINES_ALIVE);
     m.frustumCulled = false;
     m.count = 0;
     return m;
-  }, [colors]);
+  }, [colors, winter]);
 
   useEffect(
     () => () => {

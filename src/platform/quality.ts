@@ -14,10 +14,20 @@ export interface QualitySettings {
   particles: number;
   /** Число скоростных линий */
   speedLines: number;
+  /** Число снежинок в зимней теме */
+  snow: number;
 }
 
 const SETTINGS: Record<QualityLevel, QualitySettings> = {
-  high: { dprMax: 2, bloom: true, vignette: true, chroma: true, particles: 200, speedLines: 80 },
+  high: {
+    dprMax: 2,
+    bloom: true,
+    vignette: true,
+    chroma: true,
+    particles: 200,
+    speedLines: 80,
+    snow: 400,
+  },
   medium: {
     dprMax: 1.5,
     bloom: true,
@@ -25,8 +35,17 @@ const SETTINGS: Record<QualityLevel, QualitySettings> = {
     chroma: false,
     particles: 100,
     speedLines: 50,
+    snow: 250,
   },
-  low: { dprMax: 1, bloom: false, vignette: false, chroma: false, particles: 40, speedLines: 24 },
+  low: {
+    dprMax: 1,
+    bloom: false,
+    vignette: false,
+    chroma: false,
+    particles: 40,
+    speedLines: 24,
+    snow: 120,
+  },
 };
 
 export function settingsFor(level: QualityLevel): QualitySettings {

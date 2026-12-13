@@ -22,6 +22,7 @@ import { Particles } from './Particles';
 import { createPaletteController } from './paletteController';
 import { useTheme } from '../ui/theme';
 import { ICE, THEMES } from './palettes';
+import { Snow } from './Snow';
 import { Player } from './Player';
 import { Rings } from './Rings';
 import { SpeedLines } from './SpeedLines';
@@ -118,7 +119,7 @@ function Scene({
     const theme = useTheme.getState().theme;
     palette.update(theme, run.current.zoneIndex % THEMES[theme]!.zones.length, delta);
   });
-  const { colors } = palette;
+  const { colors, winter } = palette;
   // при reduced motion частиц вдвое меньше
   const particles = useMemo(
     () => (prefersReducedMotion() ? Math.floor(settings.particles / 2) : settings.particles),
@@ -131,14 +132,15 @@ function Scene({
       <primitive object={colors.bg} attach="background" />
       <CameraRig world={world} />
       <group ref={rotor}>
-        <Tunnel world={world} colors={colors} />
+        <Tunnel world={world} colors={colors} winter={winter} />
         <SpeedLines world={world} colors={colors} count={settings.speedLines} />
-        <Rings world={world} colors={colors} />
-        <Mines world={world} colors={colors} />
+        <Rings world={world} colors={colors} winter={winter} />
+        <Mines world={world} colors={colors} winter={winter} />
         <Trail world={world} colors={colors} />
         <Player world={world} colors={colors} />
-        <Particles world={world} colors={colors} count={particles} />
+        <Particles world={world} colors={colors} winter={winter} count={particles} />
       </group>
+      <Snow world={world} winter={winter} count={settings.snow} />
       <ZoneWave colors={colors} />
       <Effects world={world} settings={settings} />
       {debugEls && <DebugProbe run={run} sim={sim} els={debugEls} />}
