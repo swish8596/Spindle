@@ -14,6 +14,7 @@ import { feedbackBus } from '../platform/bus';
 import { createStorage } from '../platform/storage';
 import { CameraRig } from './CameraRig';
 import { DebugPanel, DebugProbe, type DebugEls } from './Debug';
+import { Mines } from './Mines';
 import { ICE } from './palettes';
 import { Player } from './Player';
 import { Rings } from './Rings';
@@ -106,6 +107,7 @@ function Scene({ debugEls }: { debugEls: MutableRefObject<DebugEls> | null }) {
       <group ref={rotor}>
         <Tunnel world={world} palette={ICE} />
         <Rings world={world} palette={ICE} />
+        <Mines world={world} palette={ICE} />
         <Trail world={world} palette={ICE} />
         <Player world={world} palette={ICE} />
       </group>

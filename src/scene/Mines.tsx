@@ -1,2 +1,136 @@
-// TODO: мины в центре трубы через InstancedMesh.
-export {};
+// Мины в центре трубы: один InstancedMesh, тело-икосаэдр и каркасная оболочка в общей геометрии.
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import {
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Object3D,
+  ShaderMaterial,
+} from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  MAX_MINES_ALIVE,
+  MINE_PULSE_AMPLITUDE,
+  MINE_PULSE_SPEED,
+  MINE_RADIUS,
+  MINE_SHELL_SCALE,
+  MINE_SPIN_SPEED,
+  TUNNEL_FOG_FAR,
+  TUNNEL_FOG_NEAR,
+  WIRE_EDGE_PX,
+} from '../game/constants';
+import type { WorldRef } from './GameCanvas';
+import type { Palette } from './palettes';
+import { addBarycentric, WIRE_EDGE_GLSL } from './wire';
+
+const vertexShader = /* glsl */ `
+  attribute vec3 aBary;
+  attribute float aShell;
+  varying vec3 vBary;
+  varying float vShell;
+  varying float vDepth;
+
+  void main() {
+    vBary = aBary;
+    vShell = aShell;
+    vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    vDepth = -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const fragmentShader = /* glsl */ `
+  varying vec3 vBary;
+  varying float vShell;
+  varying float vDepth;
+  uniform vec3 uBg;
+  uniform vec3 uDanger;
+  uniform vec3 uLight;
+  uniform float uEdgePx;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  ${WIRE_EDGE_GLSL}
+
+  // яркость граней тела относительно рёбер
+  const float BODY_BRIGHTNESS = 0.55;
+
+  void main() {
+    float edge = wireEdge(vBary, uEdgePx);
+    // от оболочки остаются только рёбра
+    if (vShell > 0.5 && edge < 0.05) discard;
+    vec3 col = vShell > 0.5 ? uLight : mix(uDanger * BODY_BRIGHTNESS, uDanger, edge);
+    float fog = smoothstep(uFogNear, uFogFar, vDepth);
+    gl_FragColor = vec4(mix(col, uBg, sqrt(fog)), 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+/** Геометрия с меткой aShell: 0 — тело, 1 — оболочка */
+function part(radius: number, shell: number) {
+  const g = addBarycentric(new IcosahedronGeometry(radius, 1));
+  g.setAttribute(
+    'aShell',
+    new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(shell), 1),
+  );
+  return g;
+}
+
+const dummy = new Object3D();
+
+export function Mines({ world, palette }: { world: WorldRef; palette: Palette }) {
+  const mesh = useMemo(() => {
+    const body = part(MINE_RADIUS, 0);
+    const shell = part(MINE_RADIUS * MINE_SHELL_SCALE, 1);
+    const geometry = mergeGeometries([body, shell]);
+    body.dispose();
+    shell.dispose();
+    const material = new ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      side: DoubleSide,
+      uniforms: {
+        uBg: { value: new Color(palette.bg) },
+        uDanger: { value: new Color(palette.danger) },
+        uLight: { value: new Color(palette.light) },
+        uEdgePx: { value: WIRE_EDGE_PX },
+        uFogNear: { value: TUNNEL_FOG_NEAR },
+        uFogFar: { value: TUNNEL_FOG_FAR },
+      },
+    });
+    const m = new InstancedMesh(geometry, material, MAX_MINES_ALIVE);
+    m.frustumCulled = false;
+    m.count = 0;
+    return m;
+  }, [palette]);
+
+  useEffect(
+    () => () => {
+      mesh.geometry.dispose();
+      (mesh.material as ShaderMaterial).dispose();
+    },
+    [mesh],
+  );
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    let n = 0;
+    for (const o of world.current.obstacles) {
+      if (o.kind !== 'mine' || n >= MAX_MINES_ALIVE) continue;
+      // игровое «z впереди» — это Three-координата -z; фаза пульсации своя у каждой мины
+      dummy.position.set(0, 0, -o.z);
+      dummy.rotation.set(t * MINE_SPIN_SPEED, t * MINE_SPIN_SPEED, 0);
+      dummy.scale.setScalar(1 + MINE_PULSE_AMPLITUDE * Math.sin(t * MINE_PULSE_SPEED + o.id));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(n++, dummy.matrix);
+    }
+    mesh.count = n;
+    // без мин меш не рисуется и не тратит draw call
+    mesh.visible = n > 0;
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  return <primitive object={mesh} />;
+}

@@ -1,9 +1,10 @@
-// Режим ?debug: FPS, draw calls, скорость, сложность, статус и счёт забега, включение бота.
+// Режим ?debug: FPS, draw calls, скорость, сложность, зона, препятствия, статус и счёт забега, бот.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { createBot } from '../game/bot';
-import { difficultyAt } from '../game/difficulty';
+import { difficultyAt, zoneAt } from '../game/difficulty';
 import { runScore } from '../game/run';
+import { feedbackBus } from '../platform/bus';
 import type { RunRef, SimRef } from './GameCanvas';
 
 /** Как часто обновлять текст панели (с) */
@@ -47,6 +48,15 @@ export function DebugProbe({
   els: MutableRefObject<DebugEls>;
 }) {
   const acc = useRef({ frames: 0, time: 0 });
+  const mineDeaths = useRef(0);
+
+  useEffect(
+    () =>
+      feedbackBus.on((f) => {
+        if (typeof f === 'object' && f.kind === 'hit' && f.cause === 'mine') mineDeaths.current++;
+      }),
+    [],
+  );
 
   useEffect(() => {
     const button = els.current.bot;
@@ -73,6 +83,15 @@ export function DebugProbe({
     if (a.time < REFRESH_INTERVAL || !text) return;
     const r = run.current;
     const w = r.world;
+    const zone = zoneAt(w.distance);
+    let rings = 0;
+    let gates = 0;
+    let mines = 0;
+    for (const o of w.obstacles) {
+      if (o.kind === 'mine') mines++;
+      else if (o.gapSpin !== 0) gates++;
+      else rings++;
+    }
     // calls здесь — от прошлого кадра: рендер идёт после подписчиков useFrame
     text.textContent =
       `FPS    ${Math.round(a.frames / a.time)}\n` +
@@ -80,7 +99,9 @@ export function DebugProbe({
       `speed  ${w.speed.toFixed(1)}\n` +
       `diff   ${difficultyAt(w.distance).toFixed(2)}\n` +
       `angle  ${w.player.angle.toFixed(2)}\n` +
-      `rings  ${w.obstacles.length}\n` +
+      `zone   ${zone.index} ${zone.name} (tier ${zone.tier})\n` +
+      `rings  ${rings}  gates ${gates}  mines ${mines}\n` +
+      `mine deaths ${mineDeaths.current}\n` +
       `status ${r.status}\n` +
       `score  ${runScore(r)}\n` +
       `combo  ${r.combo} (max ${r.bestComboInRun})`;

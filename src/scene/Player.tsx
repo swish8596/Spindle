@@ -1,7 +1,8 @@
 // Игрок-веретено: граненый вытянутый октаэдр с контуром, внутри вращающейся группы трубы.
+// Контур рисует шейдер по барицентрическим координатам: тело и контур — один draw call.
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { EdgesGeometry, MathUtils, OctahedronGeometry, type Group } from 'three';
+import { Color, MathUtils, OctahedronGeometry, ShaderMaterial, type Group } from 'three';
 import {
   MAX_ANGULAR_SPEED,
   PLAYER_FLIP_SCALE,
@@ -10,24 +11,64 @@ import {
   PLAYER_LEAN_MAX,
   PLAYER_SCALE_XY,
   PLAYER_SCALE_Z,
+  WIRE_EDGE_PX,
 } from '../game/constants';
 import { flipProgress, playerPosition } from '../game/player';
 import type { WorldRef } from './GameCanvas';
 import type { Palette } from './palettes';
+import { addBarycentric, WIRE_EDGE_GLSL } from './wire';
 
 const pos = { x: 0, y: 0 };
+
+const vertexShader = /* glsl */ `
+  attribute vec3 aBary;
+  varying vec3 vBary;
+
+  void main() {
+    vBary = aBary;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const fragmentShader = /* glsl */ `
+  varying vec3 vBary;
+  uniform vec3 uBody;
+  uniform vec3 uEdge;
+  uniform float uEdgePx;
+  ${WIRE_EDGE_GLSL}
+
+  void main() {
+    gl_FragColor = vec4(mix(uBody, uEdge, wireEdge(vBary, uEdgePx)), 1.0);
+    #include <colorspace_fragment>
+  }
+`;
 
 export function Player({ world, palette }: { world: WorldRef; palette: Palette }) {
   const group = useRef<Group>(null);
   const lean = useRef(0);
 
   const geometry = useMemo(
-    () => new OctahedronGeometry(1, 0).scale(PLAYER_SCALE_XY, PLAYER_SCALE_XY, PLAYER_SCALE_Z),
+    () =>
+      addBarycentric(
+        new OctahedronGeometry(1, 0).scale(PLAYER_SCALE_XY, PLAYER_SCALE_XY, PLAYER_SCALE_Z),
+      ),
     [],
   );
-  const edges = useMemo(() => new EdgesGeometry(geometry), [geometry]);
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        vertexShader,
+        fragmentShader,
+        uniforms: {
+          uBody: { value: new Color(palette.accent) },
+          uEdge: { value: new Color(palette.light) },
+          uEdgePx: { value: WIRE_EDGE_PX },
+        },
+      }),
+    [palette],
+  );
   useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => () => edges.dispose(), [edges]);
+  useEffect(() => () => material.dispose(), [material]);
 
   useFrame((_, delta) => {
     const g = group.current;
@@ -50,12 +91,7 @@ export function Player({ world, palette }: { world: WorldRef; palette: Palette }
 
   return (
     <group ref={group}>
-      <mesh geometry={geometry}>
-        <meshBasicMaterial color={palette.accent} />
-      </mesh>
-      <lineSegments geometry={edges}>
-        <lineBasicMaterial color={palette.light} />
-      </lineSegments>
+      <mesh geometry={geometry} material={material} />
     </group>
   );
 }

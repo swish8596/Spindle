@@ -304,8 +304,8 @@ export const MINE_PULSE_SPEED = 5;
 /** Скорость медленного вращения мины (рад/с) */
 export const MINE_SPIN_SPEED = 0.6;
 
-/** Толщина рёбер каркаса в барицентрических координатах */
-export const WIRE_EDGE_WIDTH = 0.06;
+/** Толщина рёбер каркаса на экране (px) */
+export const WIRE_EDGE_PX = 1.5;
 
 /** Ширина полосы бегущих штрихов у краёв проёма врат (рад) */
 export const GATE_DASH_BAND = 0.25;
@@ -313,5 +313,5 @@ export const GATE_DASH_BAND = 0.25;
 /** Число штрихов на полный оборот */
 export const GATE_DASH_COUNT = 48;
 
-/** Скорость бега штрихов (оборотов узора в секунду) */
+/** Скорость бега штрихов (периодов узора в секунду) */
 export const GATE_DASH_SPEED = 1.5;
