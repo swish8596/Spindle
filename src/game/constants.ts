@@ -53,3 +53,51 @@ export const ZONE_LENGTH = 500;
 
 /** Допуск при сравнении накопленного времени, чтобы сумма шагов dt не «недотягивала» из-за погрешности (с) */
 export const TIME_EPSILON = 1e-9;
+
+// ---- Визуал и камера ----
+
+/** Максимальный шаг симуляции за кадр, чтобы после переключения вкладки не было скачка (с) */
+export const MAX_FRAME_DT = 1 / 20;
+
+/** Ближний (за камерой) конец трубы по оси Z */
+export const TUNNEL_NEAR_Z = 20;
+
+/** Дальний конец трубы по оси Z */
+export const TUNNEL_FAR_Z = -260;
+
+/** Число сегментов трубы по окружности */
+export const TUNNEL_RADIAL_SEGMENTS = 64;
+
+/** Шаг кольцевых линий на стенке трубы (ед.) */
+export const TUNNEL_RING_SPACING = 4;
+
+/** Число продольных линий по окружности трубы */
+export const TUNNEL_LONG_LINES = 24;
+
+/** Высота камеры над дном трубы (ед.) */
+export const CAMERA_HEIGHT = 2.2;
+
+/** Положение камеры по оси Z */
+export const CAMERA_Z = 6;
+
+/** Точка, в которую смотрит камера: y и z */
+export const CAMERA_LOOK_Y = -0.5;
+export const CAMERA_LOOK_Z = -30;
+
+/** Базовый угол обзора (градусы) */
+export const CAMERA_FOV = 70;
+
+/** Добавка к углу обзора на максимальной скорости (градусы) */
+export const CAMERA_FOV_BOOST = 25;
+
+/** Крен камеры на единицу угловой скорости (рад на рад/с) */
+export const CAMERA_ROLL_FACTOR = 0.03;
+
+/** Предельный крен камеры (рад) */
+export const CAMERA_ROLL_MAX = 0.1;
+
+/** Скорость сглаживания угла обзора и крена (лямбда для damp, 1/с) */
+export const CAMERA_DAMPING = 4;
+
+/** Размер временного куба-игрока (ед.) */
+export const PLAYER_STUB_SIZE = 0.5;

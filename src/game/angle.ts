@@ -28,3 +28,8 @@ export function gapMargin(
 ): number {
   return gapWidth / 2 - (angularDistance(gapCenter, playerAngle) + halfWidth);
 }
+
+/** Точка на стенке трубы: угол 0 — дно (0, -R), положительный угол — вправо по взгляду камеры */
+export function wallPosition(angle: number, radius: number): { x: number; y: number } {
+  return { x: radius * Math.sin(angle), y: -radius * Math.cos(angle) };
+}
