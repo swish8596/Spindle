@@ -225,3 +225,6 @@ export const RING_GAP_EDGE = 0.03;
 
 /** Ширина яркой кромки по внутреннему краю кольца (ед.) */
 export const RING_RIM_WIDTH = 0.12;
+
+/** Время реакции игрока: спавнер не считает его временем на поворот (с) */
+export const SPAWN_REACTION_TIME = 0.15;

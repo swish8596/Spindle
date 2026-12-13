@@ -9,6 +9,8 @@ import {
   TIME_EPSILON,
 } from './constants';
 import { clamp } from './math';
+import { stepPlayer } from './player';
+import type { PlayerState } from './types';
 import type { WorldState } from './world';
 
 /** Очередь решений, ждущих исполнения; массивы чисел, чтобы не создавать объекты в кадре */
@@ -22,11 +24,11 @@ export function createBot(): BotState {
   return { times: [], axes: [], axis: 0 };
 }
 
-/** Ось, которую бот выбрал бы прямо сейчас */
-export function botDecision(world: WorldState): number {
+/** Ось, которую бот выбрал бы для игрока в состоянии player (по умолчанию — текущем) */
+export function botDecision(world: WorldState, player: PlayerState = world.player): number {
   const target = world.obstacles.find((o) => o.kind === 'ring' && o.z > 0);
   if (!target || target.kind !== 'ring') return 0;
-  const { angle, angularVelocity } = world.player;
+  const { angle, angularVelocity } = player;
   const err = angleDiff(angle, target.gapCenter);
   // скорость, с которой ещё можно затормозить ровно в цели
   const wanted =
@@ -34,13 +36,30 @@ export function botDecision(world: WorldState): number {
   return clamp((wanted - angularVelocity) * BOT_GAIN, -1, 1);
 }
 
-/** Запоминает решение на этот момент и возвращает ось, решённую BOT_REACTION_DELAY назад. Меняет bot */
+/**
+ * Возвращает ось, решённую BOT_REACTION_DELAY назад, и ставит в очередь новое решение. Меняет bot.
+ * Новое решение исполнится с задержкой, поэтому бот принимает его для состояния, в котором окажется
+ * к тому моменту: прогоняет через stepPlayer свои ещё не исполненные команды.
+ */
 export function stepBot(bot: BotState, world: WorldState): number {
-  bot.times.push(world.time + BOT_REACTION_DELAY);
-  bot.axes.push(botDecision(world));
-  while (bot.times.length > 0 && bot.times[0]! <= world.time + TIME_EPSILON) {
+  const now = world.time;
+  while (bot.times.length > 0 && bot.times[0]! <= now + TIME_EPSILON) {
     bot.times.shift();
     bot.axis = bot.axes.shift()!;
   }
+
+  let predicted = world.player;
+  let from = now;
+  let axis = bot.axis;
+  for (let i = 0; i < bot.times.length; i++) {
+    predicted = stepPlayer(predicted, { axis, flip: false }, bot.times[i]! - from);
+    from = bot.times[i]!;
+    axis = bot.axes[i]!;
+  }
+  const at = now + BOT_REACTION_DELAY;
+  predicted = stepPlayer(predicted, { axis, flip: false }, at - from);
+
+  bot.times.push(at);
+  bot.axes.push(botDecision(world, predicted));
   return bot.axis;
 }

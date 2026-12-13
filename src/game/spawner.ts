@@ -15,6 +15,7 @@ import {
   RING_TIME_GAP_MIN,
   RING_TIME_GAP_START,
   SPAWN_HORIZON,
+  SPAWN_REACTION_TIME,
 } from './constants';
 import { difficultyAt, speedAt } from './difficulty';
 import { lerp } from './math';
@@ -84,7 +85,8 @@ export function generateRing(prev: GapShape | null, ctx: RingContext): GapShape 
 
   const maxCenterDistance = Math.min(
     Math.PI,
-    reachableTravel(ctx.spacing / ctx.speed) * REACH_SAFETY +
+    // первые SPAWN_REACTION_TIME игрок только замечает новое кольцо
+    reachableTravel(Math.max(0, ctx.spacing / ctx.speed - SPAWN_REACTION_TIME)) * REACH_SAFETY +
       safeHalf(prev.gapWidth) +
       safeHalf(gapWidth),
   );
