@@ -55,11 +55,19 @@ export function bindTouch(el: HTMLElement): () => void {
     touch.axis = 0;
   };
 
+  // iOS 26 показывает лупу при удержании пальца даже с user-select: none и touch-action: none;
+  // отмена touchstart/touchmove её глушит, Pointer Events при этом приходят как обычно
+  const onTouch = (e: TouchEvent) => e.preventDefault();
+
   el.addEventListener('pointerdown', onDown);
   el.addEventListener('pointermove', onMove);
   el.addEventListener('pointerup', onUp);
   el.addEventListener('pointercancel', onUp);
+  el.addEventListener('touchstart', onTouch, { passive: false });
+  el.addEventListener('touchmove', onTouch, { passive: false });
   return () => {
+    el.removeEventListener('touchstart', onTouch);
+    el.removeEventListener('touchmove', onTouch);
     el.removeEventListener('pointerdown', onDown);
     el.removeEventListener('pointermove', onMove);
     el.removeEventListener('pointerup', onUp);
