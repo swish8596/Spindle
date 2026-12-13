@@ -2,6 +2,7 @@
 // TODO(этап 9): заменить финальным интерфейсом.
 import { useGame } from '../game/store';
 import { overlay } from './overlay';
+import { ThemePicker } from './ThemePicker';
 
 export function StartScreen() {
   const status = useGame((s) => s.status);
@@ -12,6 +13,7 @@ export function StartScreen() {
       <div>← → или A D — вращение, пробел, ↑ или W — прыжок через центр</div>
       <div>На телефоне: веди пальцем, свайп вверх или второй палец — прыжок</div>
       <div style={{ opacity: 0.7 }}>Нажми любую клавишу или коснись экрана</div>
+      <ThemePicker />
     </div>
   );
 }

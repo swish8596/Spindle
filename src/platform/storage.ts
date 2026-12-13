@@ -1,9 +1,10 @@
-// Рекорд в localStorage. В приватном режиме браузера доступ к хранилищу бросает исключения,
+// Рекорд и выбранная тема в localStorage. В приватном режиме браузера доступ к хранилищу бросает исключения,
 // поэтому каждое обращение обёрнуто, а ошибки молча дают пустое хранилище.
 
 export type StorageBackend = Pick<Storage, 'getItem' | 'setItem'>;
 
 const BEST_KEY = 'spindle:best';
+const THEME_KEY = 'spindle:theme';
 
 function defaultBackend(): StorageBackend | null {
   try {
@@ -28,6 +29,21 @@ export function createStorage(backend: StorageBackend | null = defaultBackend())
         backend?.setItem(BEST_KEY, String(n));
       } catch {
         // рекорд не сохранится, но игра продолжится
+      }
+    },
+    /** id темы как есть; проверяет его вызывающий (themeIndexById) */
+    loadTheme(): string | null {
+      try {
+        return backend?.getItem(THEME_KEY) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    saveTheme(id: string): void {
+      try {
+        backend?.setItem(THEME_KEY, id);
+      } catch {
+        // тема не запомнится, но игра продолжится
       }
     },
   };

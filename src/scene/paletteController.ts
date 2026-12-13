@@ -2,11 +2,11 @@
 // Смена палитры меняет эти объекты на месте, поэтому материалы не пересоздаются.
 import { Color, MathUtils } from 'three';
 import { PALETTE_TRANSITION_TIME } from '../game/constants';
-import { PALETTE_KEYS, PALETTES, type PaletteKey } from './palettes';
+import { DEFAULT_THEME, PALETTE_KEYS, THEMES, type Palette, type PaletteKey } from './palettes';
 
 export type PaletteColors = Record<PaletteKey, Color>;
 
-function toColors(p: (typeof PALETTES)[number]): PaletteColors {
+function toColors(p: Palette): PaletteColors {
   return {
     bg: new Color(p.bg),
     wall: new Color(p.wall),
@@ -19,31 +19,35 @@ function toColors(p: (typeof PALETTES)[number]): PaletteColors {
 export interface PaletteController {
   /** Текущие цвета; объекты постоянны, меняются только их значения */
   readonly colors: PaletteColors;
-  /** Переход к палитре index (за PALETTE_TRANSITION_TIME, smoothstep) и шаг по времени */
-  update(index: number, dt: number): void;
+  /** Переход к палитре зоны zone в теме theme (за PALETTE_TRANSITION_TIME, smoothstep) и шаг по времени */
+  update(theme: number, zone: number, dt: number): void;
 }
 
-export function createPaletteController(): PaletteController {
+/** theme — стартовая тема: её первая зона ставится сразу, без перехода */
+export function createPaletteController(theme = DEFAULT_THEME): PaletteController {
   // все Color создаются здесь один раз
-  const targets = PALETTES.map(toColors);
-  const colors = toColors(PALETTES[0]!);
-  const from = toColors(PALETTES[0]!);
-  let target = 0;
+  const targets = THEMES.map((th) => th.zones.map(toColors));
+  const first = THEMES[theme]!.zones[0]!;
+  const colors = toColors(first);
+  const from = toColors(first);
+  let targetTheme = theme;
+  let targetZone = 0;
   let t = 1;
 
   return {
     colors,
-    update(index, dt) {
-      if (index !== target) {
+    update(theme, zone, dt) {
+      if (theme !== targetTheme || zone !== targetZone) {
         // переход начинается с текущего цвета, даже если прошлый не закончился
         for (const k of PALETTE_KEYS) from[k].copy(colors[k]);
-        target = index;
+        targetTheme = theme;
+        targetZone = zone;
         t = 0;
       }
       if (t >= 1) return;
       t = Math.min(1, t + dt / PALETTE_TRANSITION_TIME);
       const s = MathUtils.smoothstep(t, 0, 1);
-      const to = targets[target]!;
+      const to = targets[targetTheme]![targetZone]!;
       for (const k of PALETTE_KEYS) colors[k].lerpColors(from[k], to[k], s);
     },
   };

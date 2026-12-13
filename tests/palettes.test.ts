@@ -1,10 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { ZONE_NAMES } from '../src/game/constants';
-import { contrastRatio, hexToRgb, ICE, mixPalette, PALETTES, VOID } from '../src/scene/palettes';
+import {
+  contrastRatio,
+  DEFAULT_THEME,
+  hexToRgb,
+  ICE,
+  mixPalette,
+  THEMES,
+  themeIndexById,
+  VOID,
+} from '../src/scene/palettes';
 
 describe('palettes', () => {
-  it('по палитре на каждую зону', () => {
-    expect(PALETTES).toHaveLength(ZONE_NAMES.length);
+  it('в каждой теме по палитре на каждую зону, id уникальны', () => {
+    for (const t of THEMES) expect(t.zones).toHaveLength(ZONE_NAMES.length);
+    expect(new Set(THEMES.map((t) => t.id)).size).toBe(THEMES.length);
+  });
+
+  it('по умолчанию — классика с Ice первой зоной', () => {
+    expect(THEMES[DEFAULT_THEME]!.id).toBe('classic');
+    expect(THEMES[DEFAULT_THEME]!.zones[0]).toEqual(ICE);
+  });
+
+  it('themeIndexById находит тему, неизвестный id даёт тему по умолчанию', () => {
+    expect(themeIndexById('new-year')).toBe(THEMES.findIndex((t) => t.id === 'new-year'));
+    expect(themeIndexById('nope')).toBe(DEFAULT_THEME);
+    expect(themeIndexById(null)).toBe(DEFAULT_THEME);
   });
 
   it('hexToRgb разбирает #rrggbb', () => {
@@ -29,7 +50,7 @@ describe('palettes', () => {
     expect(contrastRatio('#7fd1ff', '#7fd1ff')).toBe(1);
   });
 
-  it.each(PALETTES.map((p, i) => [ZONE_NAMES[i], p] as const))(
+  it.each(THEMES.flatMap((t) => t.zones.map((p, i) => [`${t.id} ${ZONE_NAMES[i]}`, p] as const)))(
     '%s: accent и danger контрастны фону (≥ 4.5)',
     (_, p) => {
       expect(contrastRatio(p.accent, p.bg)).toBeGreaterThanOrEqual(4.5);

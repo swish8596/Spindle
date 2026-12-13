@@ -33,6 +33,17 @@ describe('createStorage', () => {
     const s = createStorage(throwing);
     expect(() => s.saveBest(5)).not.toThrow();
     expect(s.loadBest()).toBe(0);
+    expect(() => s.saveTheme('new-year')).not.toThrow();
+    expect(s.loadTheme()).toBeNull();
+  });
+
+  it('пишет и читает тему по ключу spindle:theme', () => {
+    const backend = memory();
+    const s = createStorage(backend);
+    expect(s.loadTheme()).toBeNull();
+    s.saveTheme('new-year');
+    expect(backend.data.get('spindle:theme')).toBe('new-year');
+    expect(s.loadTheme()).toBe('new-year');
   });
 
   it('без backend работает как пустое хранилище', () => {

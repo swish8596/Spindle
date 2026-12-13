@@ -2,7 +2,7 @@ import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PALETTE_TRANSITION_TIME } from '../src/game/constants';
 import { createPaletteController } from '../src/scene/paletteController';
-import { EMBER, ICE } from '../src/scene/palettes';
+import { EMBER, ICE, THEMES, themeIndexById } from '../src/scene/palettes';
 
 const hex = (c: Color) => '#' + c.getHexString();
 
@@ -16,10 +16,10 @@ describe('createPaletteController', () => {
   it('плавно доходит до палитры зоны и не меняет объекты Color', () => {
     const c = createPaletteController();
     const accent = c.colors.accent;
-    c.update(1, PALETTE_TRANSITION_TIME / 2);
+    c.update(0, 1, PALETTE_TRANSITION_TIME / 2);
     expect(hex(c.colors.accent)).not.toBe(ICE.accent);
     expect(hex(c.colors.accent)).not.toBe(EMBER.accent);
-    c.update(1, PALETTE_TRANSITION_TIME);
+    c.update(0, 1, PALETTE_TRANSITION_TIME);
     expect(hex(c.colors.accent)).toBe(EMBER.accent);
     expect(hex(c.colors.danger)).toBe(EMBER.danger);
     expect(c.colors.accent).toBe(accent);
@@ -27,8 +27,21 @@ describe('createPaletteController', () => {
 
   it('возврат к Ice при рестарте посреди перехода', () => {
     const c = createPaletteController();
-    c.update(1, PALETTE_TRANSITION_TIME / 2);
-    c.update(0, PALETTE_TRANSITION_TIME);
+    c.update(0, 1, PALETTE_TRANSITION_TIME / 2);
+    c.update(0, 0, PALETTE_TRANSITION_TIME);
     expect(hex(c.colors.wall)).toBe(ICE.wall);
+  });
+
+  it('смена темы переводит к палитре той же зоны в новой теме', () => {
+    const c = createPaletteController();
+    const ny = themeIndexById('new-year');
+    c.update(ny, 2, PALETTE_TRANSITION_TIME);
+    expect(hex(c.colors.bg)).toBe(THEMES[ny]!.zones[2]!.bg);
+  });
+
+  it('стартовая тема ставится сразу, без перехода', () => {
+    const ny = themeIndexById('new-year');
+    const c = createPaletteController(ny);
+    expect(hex(c.colors.accent)).toBe(THEMES[ny]!.zones[0]!.accent);
   });
 });

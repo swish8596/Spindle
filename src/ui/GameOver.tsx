@@ -3,6 +3,7 @@
 import { useGame } from '../game/store';
 import { ICE } from '../scene/palettes';
 import { overlay } from './overlay';
+import { ThemePicker } from './ThemePicker';
 
 export function GameOver() {
   const status = useGame((s) => s.status);
@@ -19,6 +20,7 @@ export function GameOver() {
         <div>Рекорд: {best}</div>
       )}
       <div style={{ opacity: 0.7 }}>R, пробел или тап — заново</div>
+      <ThemePicker />
     </div>
   );
 }

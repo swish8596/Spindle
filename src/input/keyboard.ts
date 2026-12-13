@@ -18,6 +18,8 @@ export function bindKeyboard(): () => void {
     keyboard.axis = (right ? 1 : 0) - (left ? 1 : 0);
   };
   const onDown = (e: KeyboardEvent) => {
+    // клавиши на кнопке интерфейса (выбор темы) нажимают её, а не управляют игрой
+    if (e.target instanceof HTMLButtonElement) return;
     if (PREVENT.has(e.code)) e.preventDefault();
     if (!e.repeat) keyboard.press = true;
     if (FLIP.has(e.code) && !e.repeat) keyboard.flip = true;

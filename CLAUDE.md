@@ -31,7 +31,7 @@ src/
     Rings.tsx         кольца и врата одним InstancedMesh, проём вырезается шейдером
     Mines.tsx         мины одним InstancedMesh: тело и каркасная оболочка в общей геометрии
     wire.ts           каркас в шейдере по барицентрическим координатам (игрок, мины)
-    palettes.ts       палитры Ice, Ember, Moss, Void (bg, wall, accent, danger, gate); hexToRgb, mixPalette, contrastRatio без three
+    palettes.ts       палитры (bg, wall, accent, danger, gate) и темы THEMES: Классика (Ice, Ember, Moss, Void, по умолчанию), Новый год, Синтвейв — по палитре на зону; hexToRgb, mixPalette, contrastRatio, themeIndexById без three
     paletteController.ts  общий набор Color текущей палитры: uniforms всех материалов и фон ссылаются на него, смена за PALETTE_TRANSITION_TIME
     Effects.tsx       EffectComposer: Bloom, Vignette, ChromaticAberration по скорости и всплеск при ударе
     SpeedLines.tsx    скоростные линии у стен одним InstancedMesh
@@ -45,10 +45,12 @@ src/
     gestures.ts       чистые функции жестов: touchAxis, isFlipSwipe
   audio/              Web Audio: движок, процедурная музыка, эффекты, теория
   ui/                 экраны и HUD (Hud, StartScreen, GameOver пока временные, до этапа 9)
+    theme.ts          zustand-стор выбранной темы, запоминается в localStorage (spindle:theme)
+    ThemePicker.tsx   кнопки выбора темы на стартовом экране и после смерти
   platform/           localStorage, качество графики, определение устройства
     quality.ts        уровни high | medium | low из ?quality, settingsFor(level) → dprMax, bloom, vignette, chroma, particles, speedLines
     device.ts         prefersReducedMotion
-    storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, ошибки хранилища глушатся
+    storage.ts        createStorage(backend): loadBest/saveBest по ключу spindle:best, loadTheme/saveTheme по spindle:theme, ошибки хранилища глушатся
     bus.ts            типизированная шина on/off/emit; feedbackBus раздаёт Feedback звуку, частицам и UI
 tests/                тесты vitest
 ```
@@ -68,7 +70,7 @@ tests/                тесты vitest
 - Врата: кольцо с gapSpin, плановый центр проёма в момент пересечения берётся из обычной честной генерации, начальный центр = plannedCenter − gapSpin · timeToReach(distance, ringDistance). Честность проверяется по плановым центрам, у врат безопасная полуширина меньше на GATE_FAIRNESS_PADDING. Мины опасны только в полёте, поэтому игрок без прыжков проходит всё. Мин одновременно не больше MAX_MINES_ALIVE.
 - Feedback: строки для проходов колец (`near-miss`, `flip-through`, `safe-pass`, `combo-break`) и объекты `{ kind: 'hit', cause: 'ring' | 'mine' }`, `{ kind: 'zone', index, name }` при смене зоны.
 - Игровой цикл: `useSimulation` держит RunState в ref, шлёт Feedback в `feedbackBus` и вызывает `useGame.sync`, который обновляет стор только при смене целой части счёта, combo или статуса. Рекорд определяет стор в момент смерти, сцена только сохраняет его. Seed (`Date.now()`) задаёт сцена, в `src/game/` его нет.
-- Цвета: материалы не создают свои Color, а берут объекты из PaletteController (uniform `{ value: colors.accent }` или `material.color = colors.accent`). Палитра следует за `run.zoneIndex % 4`, поэтому при рестарте возвращается к Ice. Контраст accent и danger к bg по WCAG не меньше 4.5.
+- Цвета: материалы не создают свои Color, а берут объекты из PaletteController (uniform `{ value: colors.accent }` или `material.color = colors.accent`). Палитра следует за темой из `useTheme` и `run.zoneIndex % 4`, поэтому при рестарте возвращается к первой зоне темы. Новая тема — запись в THEMES с 4 палитрами; тесты контраста проверяют все темы. Контраст accent и danger к bg по WCAG не меньше 4.5.
 - Качество: всё, что зависит от мощности (dpr, постобработка, размер пулов), читается из `settingsFor`, а не из констант.
 - Безопасность для глаз: никаких полноэкранных вспышек ярче 25% и чаще 3 раз в секунду. При prefers-reduced-motion нет тряски, всплесков FOV, хроматической аберрации и волн зон, скоростные линии стоят и тусклы, частиц вдвое меньше.
 - Туннель принимает uniform uBeat (0..1) для пульса линий под музыку; пока 0.
